@@ -1,11 +1,21 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Shield, Lock, Eye, Database, Server, Smartphone, Globe, CheckCircle, SparklesIcon } from 'lucide-react';
+import { Shield, Lock, Eye, Database, Server, Smartphone, Globe, CheckCircle, SparklesIcon, LogOut } from 'lucide-react';
 import NeuralBackground from '../components/ui/flow-field-background';
 import DatabaseWithRestApi from '../components/ui/database-with-rest-api';
 import { ButtonCta } from '../components/ui/button-shiny';
+import { useAuth } from '../context/AuthContext';
 
 export default function Landing() {
+    const { currentUser, logout } = useAuth();
+    
+    const handleLogout = async () => {
+        try {
+            await logout();
+        } catch (error) {
+            console.error("Failed to log out", error);
+        }
+    };
     return (
         <div className="min-h-screen bg-slate-950 text-slate-50 overflow-hidden font-sans selection:bg-purple-500/30">
 
@@ -37,12 +47,25 @@ export default function Landing() {
                 </div>
 
                 <div className="flex items-center gap-4">
-                    <Link to="/login" className="text-sm font-medium text-slate-300 hover:text-white transition-colors">
-                        Log In
-                    </Link>
-                    <Link to="/signup" className="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 backdrop-blur-md text-sm font-medium transition-all hover:scale-105 active:scale-95">
-                        Get Started
-                    </Link>
+                    {currentUser ? (
+                        <>
+                            <Link to="/vault" className="px-5 py-2.5 rounded-full bg-indigo-600/20 hover:bg-indigo-600/40 border border-indigo-500/30 text-indigo-300 backdrop-blur-md text-sm font-medium transition-all hover:scale-105 active:scale-95 shadow-lg shadow-indigo-900/20">
+                                Go to Vault
+                            </Link>
+                            <button onClick={handleLogout} className="group flex items-center gap-2 px-5 py-2.5 rounded-full bg-red-950/40 hover:bg-red-900/60 border border-red-900/50 hover:border-red-500/50 text-red-300 backdrop-blur-md text-sm font-medium transition-all hover:scale-105 active:scale-95 shadow-lg shadow-red-900/10 hover:shadow-red-900/30">
+                                <LogOut className="w-4 h-4 text-red-500 group-hover:text-red-400" /> Log Out
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <Link to="/login" className="text-sm font-medium text-slate-300 hover:text-white transition-colors">
+                                Log In
+                            </Link>
+                            <Link to="/signup" className="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 backdrop-blur-md text-sm font-medium transition-all hover:scale-105 active:scale-95 shadow-lg">
+                                Get Started
+                            </Link>
+                        </>
+                    )}
                 </div>
             </nav>
 
@@ -71,15 +94,24 @@ export default function Landing() {
 
                 {/* CTA Buttons */}
                 <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
-                    <Link to="/signup" className="group">
-                        <ButtonCta
-                            label="Secure Upload"
-                            className="w-full sm:w-auto min-w-[200px]"
-                        />
-                    </Link>
+                    {currentUser ? (
+                         <Link to="/vault" className="group">
+                            <ButtonCta
+                                label="Continue to Vault"
+                                className="w-full sm:w-auto min-w-[200px]"
+                            />
+                        </Link>
+                    ) : (
+                        <Link to="/signup" className="group">
+                            <ButtonCta
+                                label="Secure Upload"
+                                className="w-full sm:w-auto min-w-[200px]"
+                            />
+                        </Link>
+                    )}
 
                     <Link
-                        to="/login"
+                        to={currentUser ? "/vault" : "/login"}
                         className="w-full sm:w-auto px-8 py-4 rounded-xl bg-slate-800/50 border border-slate-700 hover:bg-slate-800/80 hover:border-slate-600 text-white font-semibold backdrop-blur-sm transition-all hover:-translate-y-1 flex items-center justify-center gap-2"
                     >
                         <Eye className="w-5 h-5" />

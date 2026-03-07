@@ -4,7 +4,10 @@ import {
     createUserWithEmailAndPassword,
     signInWithEmailAndPassword,
     signOut,
-    onAuthStateChanged
+    onAuthStateChanged,
+    sendEmailVerification,
+    GoogleAuthProvider,
+    signInWithPopup
 } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 
@@ -30,9 +33,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return signOut(auth);
     }
 
+    function loginWithGoogle() {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({
+            prompt: 'select_account'
+        });
+        return signInWithPopup(auth, provider);
+    }
+
     useEffect(() => {
-        const unsubscribe = onAuthStateChanged(auth, (user) => {
-            setCurrentUser(user);
+        const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                try {
+                    // Force a network check to ensure the token isn't just cached locally 
+                    // from a user that was already deleted on the server backend.
+                    await user.reload();
+                    setCurrentUser(auth.currentUser);
+                } catch (error) {
+                    console.error("User validation failed, likely deleted:", error);
+                    await signOut(auth);
+                    setCurrentUser(null);
+                }
+            } else {
+                setCurrentUser(null);
+            }
             setLoading(false);
         });
 
@@ -43,7 +67,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         currentUser,
         signup,
         login,
-        logout
+        logout,
+        loginWithGoogle,
+        sendEmailVerification
     };
 
     return (

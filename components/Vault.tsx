@@ -30,6 +30,7 @@ export const Vault: React.FC = () => {
   const [records, setRecords] = useState<VaultRecord[]>([]);
   const [decryptedImages, setDecryptedImages] = useState<DecryptedImage[]>([]);
   const [mainErrorMsg, setMainErrorMsg] = useState('');
+  const [isFilteringMyData, setIsFilteringMyData] = useState(false);
 
   // Password Strength State
   const [pwStrength, setPwStrength] = useState({ score: 0, label: '', color: '' });
@@ -196,24 +197,68 @@ export const Vault: React.FC = () => {
     setFile(null);
   };
 
+  const handleMyDataFilter = async () => {
+    if (!password) return;
+
+    setIsFilteringMyData(true);
+    setMainErrorMsg('');
+    const userRecords: VaultRecord[] = [];
+    const newDecryptedImages: DecryptedImage[] = [];
+
+    for (const record of records) {
+      try {
+        if (decryptedImages.find(d => d.id === record.id)) {
+          userRecords.push(record);
+          continue;
+        }
+
+        let { encryptedData, metadata } = record;
+
+        if (!encryptedData || !metadata.iv) {
+          try {
+            const cloudData = await hydrateRecordFromIPFS(record.ipfsCid);
+            encryptedData = cloudData.encryptedData;
+            metadata = cloudData.metadata;
+          } catch (ipfsErr) {
+            continue;
+          }
+        }
+
+        const url = await decryptFile(encryptedData, metadata, password);
+        userRecords.push(record);
+        newDecryptedImages.push({ id: record.id, dataUrl: url });
+      } catch (err) {
+        // Decryption failed, not user's data
+      }
+    }
+
+    setRecords(userRecords);
+    
+    if (newDecryptedImages.length > 0) {
+      setDecryptedImages(prev => [...prev, ...newDecryptedImages]);
+    }
+
+    setIsFilteringMyData(false);
+  };
+
   return (
     <div className="max-w-6xl mx-auto p-4 space-y-8">
 
       {/* Header */}
       <div className="text-center space-y-4 pt-8 relative">
-        <div className="absolute top-4 right-4">
+        <div className="absolute top-4 right-4 flex items-center gap-3">
           <Link
             to="/"
-            className="flex items-center space-x-2 px-4 py-2 bg-slate-800 hover:bg-blue-500/10 hover:text-blue-400 text-slate-400 rounded-lg transition-colors text-sm font-medium border border-transparent hover:border-blue-500/20"
+            className="group flex items-center space-x-2 px-4 py-2 bg-slate-800/60 backdrop-blur-md hover:bg-slate-700/80 hover:text-white text-slate-300 rounded-xl transition-all duration-300 text-sm font-semibold border border-slate-700 hover:border-slate-500 shadow-lg hover:-translate-y-0.5"
           >
-            <Home className="w-4 h-4" />
+            <Home className="w-4 h-4 text-slate-400 group-hover:text-blue-400 transition-colors" />
             <span>Home</span>
           </Link>
           <button
             onClick={handleLogout}
-            className="flex items-center space-x-2 px-4 py-2 bg-slate-800 hover:bg-red-500/10 hover:text-red-400 text-slate-400 rounded-lg transition-colors text-sm font-medium border border-transparent hover:border-red-500/20"
+            className="group flex items-center space-x-2 px-4 py-2 bg-red-950/40 backdrop-blur-md hover:bg-red-900/60 hover:text-red-100 text-red-300 rounded-xl transition-all duration-300 text-sm font-semibold border border-red-900/50 hover:border-red-500/50 shadow-lg shadow-red-900/10 hover:shadow-red-900/30 hover:-translate-y-0.5"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-4 h-4 text-red-400 group-hover:text-white transition-colors" />
             <span>Log Out</span>
           </button>
         </div>
@@ -388,6 +433,21 @@ export const Vault: React.FC = () => {
               title="Sync from Blockchain"
             >
               <RefreshCw className="w-4 h-4" />
+            </button>
+            <button
+              onClick={handleMyDataFilter}
+              disabled={!password || isFilteringMyData || records.length === 0}
+              className={`px-3 py-1.5 text-sm font-medium rounded-lg flex items-center transition-all ${
+                !password || isFilteringMyData || records.length === 0
+                  ? 'bg-slate-800 text-slate-500 cursor-not-allowed opacity-50'
+                  : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20'
+              }`}
+            >
+              {isFilteringMyData ? (
+                <><RefreshCw className="w-4 h-4 animate-spin mr-2" /><span>Filtering...</span></>
+              ) : (
+                <><ShieldCheck className="w-4 h-4 mr-2" /><span>My Data</span></>
+              )}
             </button>
           </div>
           <button
