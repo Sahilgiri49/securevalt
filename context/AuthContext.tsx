@@ -10,26 +10,39 @@ import {
     signInWithPopup
 } from 'firebase/auth';
 import { auth } from '../lib/firebase';
+import { deriveUserVaultKey } from '../services/cryptoService';
 
-const AuthContext = createContext<any>(null);
+interface AuthContextType {
+    currentUser: User | null;
+    userKey: string | null;
+    signup: (email: string, password: string) => Promise<any>;
+    login: (email: string, password: string) => Promise<any>;
+    logout: () => Promise<void>;
+    loginWithGoogle: () => Promise<any>;
+    sendEmailVerification: (user: User) => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextType | null>(null);
 
 export function useAuth() {
-    return useContext(AuthContext);
+    return useContext(AuthContext)!;
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [currentUser, setCurrentUser] = useState<User | null>(null);
+    const [userKey, setUserKey] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
 
-    function signup(email, password) {
+    function signup(email: string, password: string) {
         return createUserWithEmailAndPassword(auth, email, password);
     }
 
-    function login(email, password) {
+    function login(email: string, password: string) {
         return signInWithEmailAndPassword(auth, email, password);
     }
 
-    function logout() {
+    async function logout() {
+        setUserKey(null);
         return signOut(auth);
     }
 
@@ -48,14 +61,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     // Force a network check to ensure the token isn't just cached locally 
                     // from a user that was already deleted on the server backend.
                     await user.reload();
-                    setCurrentUser(auth.currentUser);
+                    const activeUser = auth.currentUser;
+                    setCurrentUser(activeUser);
+                    if (activeUser) {
+                        const key = await deriveUserVaultKey(activeUser.uid);
+                        setUserKey(key);
+                    } else {
+                        setUserKey(null);
+                    }
                 } catch (error) {
                     console.error("User validation failed, likely deleted:", error);
                     await signOut(auth);
                     setCurrentUser(null);
+                    setUserKey(null);
                 }
             } else {
                 setCurrentUser(null);
+                setUserKey(null);
             }
             setLoading(false);
         });
@@ -63,8 +85,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return unsubscribe;
     }, []);
 
-    const value = {
+    const value: AuthContextType = {
         currentUser,
+        userKey,
         signup,
         login,
         logout,

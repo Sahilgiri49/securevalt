@@ -1,17 +1,106 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, Unlock, Upload, Eye, EyeOff, RefreshCw, ShieldCheck, AlertTriangle, X, Camera, ShieldAlert, LogOut, Home } from 'lucide-react';
-import { encryptFile, decryptFile, calculatePasswordStrength } from '../services/cryptoService';
+import { 
+  Lock, Unlock, Upload, Eye, EyeOff, RefreshCw, ShieldCheck, AlertTriangle, X, Camera, 
+  ShieldAlert, LogOut, Home, FileText, FileSpreadsheet, FileArchive, FileCode, FileImage, 
+  File as FileIcon, Download, ExternalLink, HardDrive, Trash2, Key, Copy, Check
+} from 'lucide-react';
+import { 
+  encryptFile, decryptFile, calculatePasswordStrength, 
+  formatFileSize, getFileCategory, FileCategory 
+} from '../services/cryptoService';
 import DatabaseWithRestApi from './ui/database-with-rest-api';
-import { uploadRecord, fetchRecords, clearVault, hydrateRecordFromIPFS } from '../services/storageService';
-import { VaultRecord, VaultState, DecryptedImage } from '../types';
+import { uploadRecord, fetchRecords, clearVault, hydrateRecordFromIPFS, deleteRecord } from '../services/storageService';
+import { VaultRecord, VaultState, DecryptedFile } from '../types';
 import { useAuth } from '../context/AuthContext';
 
+const MAX_FILE_SIZE_MB = 25;
+const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+
+export const getCategoryDetails = (category: FileCategory) => {
+  switch (category) {
+    case 'pdf':
+      return {
+        icon: FileText,
+        color: 'text-red-400',
+        bgColor: 'bg-red-950/40',
+        borderColor: 'border-red-800/60',
+        badgeColor: 'bg-red-900/30 text-red-300 border-red-700/50',
+        label: 'PDF Document'
+      };
+    case 'word':
+      return {
+        icon: FileText,
+        color: 'text-blue-400',
+        bgColor: 'bg-blue-950/40',
+        borderColor: 'border-blue-800/60',
+        badgeColor: 'bg-blue-900/30 text-blue-300 border-blue-700/50',
+        label: 'Word Document'
+      };
+    case 'excel':
+      return {
+        icon: FileSpreadsheet,
+        color: 'text-emerald-400',
+        bgColor: 'bg-emerald-950/40',
+        borderColor: 'border-emerald-800/60',
+        badgeColor: 'bg-emerald-900/30 text-emerald-300 border-emerald-700/50',
+        label: 'Spreadsheet'
+      };
+    case 'powerpoint':
+      return {
+        icon: FileText,
+        color: 'text-amber-400',
+        bgColor: 'bg-amber-950/40',
+        borderColor: 'border-amber-800/60',
+        badgeColor: 'bg-amber-900/30 text-amber-300 border-amber-700/50',
+        label: 'Presentation'
+      };
+    case 'text':
+      return {
+        icon: FileCode,
+        color: 'text-cyan-400',
+        bgColor: 'bg-cyan-950/40',
+        borderColor: 'border-cyan-800/60',
+        badgeColor: 'bg-cyan-900/30 text-cyan-300 border-cyan-700/50',
+        label: 'Text Document'
+      };
+    case 'archive':
+      return {
+        icon: FileArchive,
+        color: 'text-purple-400',
+        bgColor: 'bg-purple-950/40',
+        borderColor: 'border-purple-800/60',
+        badgeColor: 'bg-purple-900/30 text-purple-300 border-purple-700/50',
+        label: 'Archive (ZIP)'
+      };
+    case 'image':
+      return {
+        icon: FileImage,
+        color: 'text-violet-400',
+        bgColor: 'bg-violet-950/40',
+        borderColor: 'border-violet-800/60',
+        badgeColor: 'bg-violet-900/30 text-violet-300 border-violet-700/50',
+        label: 'Image File'
+      };
+    default:
+      return {
+        icon: FileIcon,
+        color: 'text-slate-400',
+        bgColor: 'bg-slate-900/60',
+        borderColor: 'border-slate-700',
+        badgeColor: 'bg-slate-800 text-slate-300 border-slate-700',
+        label: 'Document'
+      };
+  }
+};
+
 export const Vault: React.FC = () => {
-  const { logout } = useAuth();
+  const { logout, userKey } = useAuth();
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   // Camera State
@@ -28,17 +117,30 @@ export const Vault: React.FC = () => {
   const [decryptionErrors, setDecryptionErrors] = useState<Record<string, string>>({});
 
   const [records, setRecords] = useState<VaultRecord[]>([]);
-  const [decryptedImages, setDecryptedImages] = useState<DecryptedImage[]>([]);
+  const [decryptedFiles, setDecryptedFiles] = useState<DecryptedFile[]>([]);
   const [mainErrorMsg, setMainErrorMsg] = useState('');
   const [isFilteringMyData, setIsFilteringMyData] = useState(false);
 
   // Password Strength State
   const [pwStrength, setPwStrength] = useState({ score: 0, label: '', color: '' });
 
-  // Initial Load
+  // Initial Load isolated to userKey
   useEffect(() => {
-    loadRecords();
-  }, []);
+    if (userKey) {
+      loadRecords();
+    } else {
+      setRecords([]);
+      setDecryptedFiles([]);
+    }
+  }, [userKey]);
+
+  const copyUserKey = () => {
+    if (userKey) {
+      navigator.clipboard.writeText(userKey);
+      setCopiedKey(true);
+      setTimeout(() => setCopiedKey(false), 2000);
+    }
+  };
 
   const handleLogout = async () => {
     try {
@@ -53,9 +155,9 @@ export const Vault: React.FC = () => {
     setPwStrength(calculatePasswordStrength(password));
   }, [password]);
 
-  // Handle File Preview
+  // Handle File Preview (only for images)
   useEffect(() => {
-    if (file) {
+    if (file && file.type.startsWith('image/')) {
       const url = URL.createObjectURL(file);
       setPreviewUrl(url);
       return () => URL.revokeObjectURL(url);
@@ -63,6 +165,22 @@ export const Vault: React.FC = () => {
       setPreviewUrl(null);
     }
   }, [file]);
+
+  const handleFileSelect = (selectedFile: File | null) => {
+    setFileError(null);
+    if (!selectedFile) {
+      setFile(null);
+      return;
+    }
+
+    if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
+      setFileError(`File size (${formatFileSize(selectedFile.size)}) exceeds the ${MAX_FILE_SIZE_MB}MB limit for zero-knowledge IPFS encryption.`);
+      setFile(null);
+      return;
+    }
+
+    setFile(selectedFile);
+  };
 
   // Camera Logic
   const startCamera = async () => {
@@ -103,8 +221,8 @@ export const Vault: React.FC = () => {
 
         canvas.toBlob((blob) => {
           if (blob) {
-            const capturedFile = new File([blob], `capture_${Date.now()}.png`, { type: 'image/png' });
-            setFile(capturedFile);
+            const capturedFile = new File([blob], `camera_capture_${Date.now()}.png`, { type: 'image/png' });
+            handleFileSelect(capturedFile);
             stopCamera();
           }
         }, 'image/png');
@@ -113,12 +231,13 @@ export const Vault: React.FC = () => {
   };
 
   const loadRecords = async () => {
-    const data = await fetchRecords();
+    if (!userKey) return;
+    const data = await fetchRecords(userKey);
     setRecords(data);
   };
 
   const handleEncryptAndUpload = async () => {
-    if (!file || !password) return;
+    if (!file || !password || !userKey) return;
 
     if (pwStrength.score < 30) {
       if (!confirm("Your password is very weak. A strong password is required for this security vault. Continue anyway?")) {
@@ -129,16 +248,17 @@ export const Vault: React.FC = () => {
     try {
       setUploadStatus(VaultState.ENCRYPTING);
 
-      // 1. Client Side Encryption
-      const { encryptedData, metadata, hash } = await encryptFile(file, password);
+      // 1. Client Side Encryption bound to composite (password + userKey)
+      const { encryptedData, metadata, hash } = await encryptFile(file, password, userKey);
 
       setUploadStatus(VaultState.UPLOADING);
 
-      // 2. Upload to "IPFS" and "Blockchain"
-      await uploadRecord(encryptedData, metadata, hash);
+      // 2. Upload to Pinata IPFS & Blockchain isolated to userKey
+      await uploadRecord(encryptedData, metadata, hash, userKey);
 
       setUploadStatus(VaultState.SUCCESS);
       setFile(null);
+      setFileError(null);
       await loadRecords();
 
       setTimeout(() => setUploadStatus(VaultState.IDLE), 2000);
@@ -150,13 +270,13 @@ export const Vault: React.FC = () => {
   };
 
   const handleDecryptView = async (record: VaultRecord) => {
-    if (!password) {
+    if (!password || !userKey) {
       setDecryptionErrors(prev => ({ ...prev, [record.id]: "Password required" }));
       return;
     }
 
     try {
-      if (decryptedImages.find(d => d.id === record.id)) return;
+      if (decryptedFiles.find(d => d.id === record.id)) return;
 
       setDecryptingId(record.id);
       setDecryptionErrors(prev => ({ ...prev, [record.id]: "" }));
@@ -169,9 +289,12 @@ export const Vault: React.FC = () => {
       if (!encryptedData || !metadata.iv) {
         try {
           console.log("Fetching content from IPFS...", record.ipfsCid);
-          const cloudData = await hydrateRecordFromIPFS(record.ipfsCid);
+          const cloudData = await hydrateRecordFromIPFS(record.ipfsCid, userKey);
           encryptedData = cloudData.encryptedData;
           metadata = cloudData.metadata;
+
+          // Update in-memory record
+          setRecords(prev => prev.map(r => r.id === record.id ? { ...r, encryptedData, metadata } : r));
         } catch (ipfsErr) {
           console.error("IPFS Fetch Failed", ipfsErr);
           setDecryptionErrors(prev => ({ ...prev, [record.id]: "IPFS Network Error" }));
@@ -180,14 +303,32 @@ export const Vault: React.FC = () => {
         }
       }
 
-      const url = await decryptFile(encryptedData, metadata, password);
+      // Decrypt using composite (password + userKey)
+      const url = await decryptFile(encryptedData, metadata, password, userKey);
 
-      setDecryptedImages(prev => [...prev, { id: record.id, dataUrl: url }]);
+      const fileName = metadata.fileName || `secure_file_${record.ipfsCid.slice(0, 8)}`;
+      const mimeType = metadata.mimeType;
+      const fileSize = metadata.fileSize;
+
+      setDecryptedFiles(prev => [...prev, { id: record.id, dataUrl: url, fileName, mimeType, fileSize }]);
     } catch (err) {
       console.error(err);
-      setDecryptionErrors(prev => ({ ...prev, [record.id]: "Incorrect password" }));
+      setDecryptionErrors(prev => ({ ...prev, [record.id]: "Incorrect password or unauthorized user key" }));
     } finally {
       setDecryptingId(null);
+    }
+  };
+
+  const handleDeleteRecord = async (recordId: string) => {
+    if (!userKey) return;
+    if (!confirm("Are you sure you want to delete this file from your private vault?")) return;
+
+    try {
+      await deleteRecord(recordId, userKey);
+      setRecords(prev => prev.filter(r => r.id !== recordId));
+      setDecryptedFiles(prev => prev.filter(d => d.id !== recordId));
+    } catch (err: any) {
+      alert(err.message || "Failed to delete file.");
     }
   };
 
@@ -195,47 +336,48 @@ export const Vault: React.FC = () => {
     e.stopPropagation();
     e.preventDefault();
     setFile(null);
+    setFileError(null);
   };
 
   const handleMyDataFilter = async () => {
-    if (!password) return;
+    if (!password || !userKey) return;
 
     setIsFilteringMyData(true);
     setMainErrorMsg('');
-    const userRecords: VaultRecord[] = [];
-    const newDecryptedImages: DecryptedImage[] = [];
+    const newDecryptedFiles: DecryptedFile[] = [];
 
     for (const record of records) {
-      try {
-        if (decryptedImages.find(d => d.id === record.id)) {
-          userRecords.push(record);
+      const existing = decryptedFiles.find(d => d.id === record.id);
+      if (existing) continue;
+
+      let { encryptedData, metadata } = record;
+
+      if (!encryptedData || !metadata.iv) {
+        try {
+          const cloudData = await hydrateRecordFromIPFS(record.ipfsCid, userKey);
+          encryptedData = cloudData.encryptedData;
+          metadata = cloudData.metadata;
+        } catch (ipfsErr) {
           continue;
         }
+      }
 
-        let { encryptedData, metadata } = record;
-
-        if (!encryptedData || !metadata.iv) {
-          try {
-            const cloudData = await hydrateRecordFromIPFS(record.ipfsCid);
-            encryptedData = cloudData.encryptedData;
-            metadata = cloudData.metadata;
-          } catch (ipfsErr) {
-            continue;
-          }
-        }
-
-        const url = await decryptFile(encryptedData, metadata, password);
-        userRecords.push(record);
-        newDecryptedImages.push({ id: record.id, dataUrl: url });
+      try {
+        const url = await decryptFile(encryptedData, metadata, password, userKey);
+        newDecryptedFiles.push({ 
+          id: record.id, 
+          dataUrl: url,
+          fileName: metadata.fileName || `secure_file_${record.ipfsCid.slice(0, 8)}`,
+          mimeType: metadata.mimeType,
+          fileSize: metadata.fileSize
+        });
       } catch (err) {
-        // Decryption failed, not user's data
+        // Skip decryption failure
       }
     }
-
-    setRecords(userRecords);
     
-    if (newDecryptedImages.length > 0) {
-      setDecryptedImages(prev => [...prev, ...newDecryptedImages]);
+    if (newDecryptedFiles.length > 0) {
+      setDecryptedFiles(prev => [...prev, ...newDecryptedFiles]);
     }
 
     setIsFilteringMyData(false);
@@ -276,6 +418,26 @@ export const Vault: React.FC = () => {
           <p className="text-slate-400 mt-2 max-w-xl mx-auto text-sm">
             End-to-End Encrypted Storage. Zero-Knowledge Architecture.
           </p>
+          {userKey && (
+            <div className="flex items-center justify-center gap-2 mt-4">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-slate-700 backdrop-blur shadow-inner">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-xs text-slate-400">Isolated User Key:</span>
+                <span className="text-xs font-mono font-bold text-blue-400 tracking-wider">{userKey}</span>
+                <button
+                  type="button"
+                  onClick={copyUserKey}
+                  className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-white transition-colors"
+                  title="Copy isolated user key"
+                >
+                  {copiedKey ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+                <span className="text-[10px] bg-blue-950 text-blue-300 px-2 py-0.5 rounded-full border border-blue-800/40">
+                  Zero PII
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -330,33 +492,76 @@ export const Vault: React.FC = () => {
 
             {/* File Selection */}
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">Secure Upload</label>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-sm font-medium text-slate-300">Secure Upload (Any Format)</label>
+                <span className="text-[11px] font-mono text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700">
+                  Limit: {MAX_FILE_SIZE_MB}MB
+                </span>
+              </div>
               <div className="flex gap-4">
-                <label className={`relative flex-1 cursor-pointer bg-slate-900 border-2 border-dashed rounded-lg h-40 transition-all group overflow-hidden
-                    ${file ? 'border-blue-500 bg-slate-900' : 'border-slate-600 hover:border-slate-500 hover:bg-slate-800'}`}>
-                  <input type="file" className="hidden" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+                <label className={`relative flex-1 cursor-pointer bg-slate-900 border-2 border-dashed rounded-lg h-44 transition-all group overflow-hidden
+                    ${file ? 'border-blue-500 bg-slate-900/90' : 'border-slate-600 hover:border-slate-500 hover:bg-slate-800/60'}`}>
+                  <input 
+                    type="file" 
+                    className="hidden" 
+                    accept="*/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,.gif,.webp,.svg,.zip" 
+                    onChange={(e) => handleFileSelect(e.target.files?.[0] || null)} 
+                  />
 
-                  {file && previewUrl ? (
-                    <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center bg-slate-900">
-                      <img src={previewUrl} alt="Preview" className="w-full h-full object-contain p-2" />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <span className="text-white text-sm font-medium bg-black/50 px-3 py-1 rounded-full">Change Image</span>
-                      </div>
-                      <button
-                        onClick={clearFile}
-                        className="absolute top-2 right-2 p-1 bg-red-500 rounded-full text-white hover:bg-red-600 z-10"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
+                  {file ? (
+                    (() => {
+                      const category = getFileCategory(file.type, file.name);
+                      const details = getCategoryDetails(category);
+                      const IconComp = details.icon;
+
+                      return (
+                        <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center p-3 bg-slate-900/95">
+                          {category === 'image' && previewUrl ? (
+                            <img src={previewUrl} alt="Preview" className="w-full h-24 object-contain mb-1 rounded" />
+                          ) : (
+                            <div className={`p-3 rounded-xl ${details.bgColor} border ${details.borderColor} mb-2 shadow-lg`}>
+                              <IconComp className={`w-8 h-8 ${details.color}`} />
+                            </div>
+                          )}
+                          <p className="text-xs font-semibold text-white truncate max-w-[220px] text-center" title={file.name}>
+                            {file.name}
+                          </p>
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${details.badgeColor}`}>
+                              {details.label}
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-400">
+                              {formatFileSize(file.size)}
+                            </span>
+                          </div>
+                          
+                          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
+                            <span className="text-white text-xs font-medium bg-black/60 px-3 py-1 rounded-full border border-white/20">
+                              Change File
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={clearFile}
+                            className="absolute top-2 right-2 p-1.5 bg-red-500/80 hover:bg-red-600 text-white rounded-full transition-colors z-20 shadow-md"
+                            title="Remove file"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })()
                   ) : (
-                    <div className="flex flex-col items-center justify-center h-full space-y-3">
+                    <div className="flex flex-col items-center justify-center h-full p-4 space-y-2.5">
                       <div className="p-3 bg-slate-800 rounded-full group-hover:bg-slate-700 transition-colors">
                         <Upload className="w-6 h-6 text-slate-400 group-hover:text-blue-400" />
                       </div>
                       <div className="text-center">
-                        <span className="text-sm font-medium text-slate-400 group-hover:text-slate-300 block">
-                          Drop or Select
+                        <span className="text-sm font-semibold text-slate-300 group-hover:text-white block">
+                          Drop or Browse any file
+                        </span>
+                        <span className="text-[11px] text-slate-500 mt-1 block">
+                          PDF, PPT, DOC, XLS, Images, etc. (Up to {MAX_FILE_SIZE_MB}MB)
                         </span>
                       </div>
                     </div>
@@ -365,15 +570,24 @@ export const Vault: React.FC = () => {
 
                 {/* Camera Button */}
                 <button
+                  type="button"
                   onClick={startCamera}
-                  className="w-24 bg-slate-800 border-2 border-slate-700 border-dashed rounded-lg hover:border-blue-500 hover:bg-slate-700 transition-all flex flex-col items-center justify-center gap-2 group"
+                  className="w-24 bg-slate-800 border-2 border-slate-700 border-dashed rounded-lg hover:border-blue-500 hover:bg-slate-700 transition-all flex flex-col items-center justify-center gap-2 group shrink-0"
+                  title="Capture photo from webcam"
                 >
-                  <div className="p-2 bg-slate-700 rounded-full group-hover:bg-slate-600 transition-colors">
+                  <div className="p-2.5 bg-slate-700 rounded-full group-hover:bg-slate-600 transition-colors">
                     <Camera className="w-5 h-5 text-slate-400 group-hover:text-blue-400" />
                   </div>
                   <span className="text-xs font-medium text-slate-400 group-hover:text-slate-200">Camera</span>
                 </button>
               </div>
+
+              {fileError && (
+                <div className="mt-2.5 p-2.5 bg-red-900/30 border border-red-800/60 rounded-lg text-red-300 text-xs flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+                  <span>{fileError}</span>
+                </div>
+              )}
             </div>
 
             <button
@@ -452,9 +666,9 @@ export const Vault: React.FC = () => {
           </div>
           <button
             onClick={() => {
-              if (confirm("Are you sure? This will remove all items from this view.\n\n(Data remains on Blockchain, click Sync to restore lists)")) {
-                clearVault();
-                setDecryptedImages([]);
+              if (confirm("Are you sure? This will remove all items from your local view for this user.\n\n(Cloud-pinned data can be re-synced)")) {
+                if (userKey) clearVault(userKey);
+                setDecryptedFiles([]);
                 setRecords([]);
               }
             }}
@@ -468,22 +682,60 @@ export const Vault: React.FC = () => {
           <div className="text-center py-16 border-2 border-dashed border-slate-800 rounded-xl bg-slate-900/50">
             <ShieldCheck className="w-12 h-12 text-slate-700 mx-auto mb-4" />
             <p className="text-slate-500 font-medium">Vault is empty.</p>
-            <p className="text-slate-600 text-sm mt-1">Upload an image to start securing your data.</p>
+            <p className="text-slate-600 text-sm mt-1">Upload any file (PDF, PPT, DOC, XLS, images, etc.) to start securing your data.</p>
           </div>
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {records.map(record => {
-              const isDecrypted = decryptedImages.find(d => d.id === record.id);
+              const isDecrypted = decryptedFiles.find(d => d.id === record.id);
               const isDecrypting = decryptingId === record.id;
               const error = decryptionErrors[record.id];
               const isCloudOnly = !record.encryptedData;
+
+              // Determine file details & category
+              const resolvedFileName = isDecrypted?.fileName || record.metadata?.fileName;
+              const resolvedMime = isDecrypted?.mimeType || record.metadata?.mimeType;
+              const resolvedSize = isDecrypted?.fileSize || record.metadata?.fileSize;
+              const category = getFileCategory(resolvedMime, resolvedFileName);
+              const details = getCategoryDetails(category);
+              const CategoryIcon = details.icon;
 
               return (
                 <div key={record.id} className={`group bg-slate-800 border border-slate-700 rounded-xl overflow-hidden hover:border-blue-500/30 transition-all hover:shadow-xl hover:shadow-blue-900/10 flex flex-col ${isCloudOnly ? 'opacity-60 grayscale' : ''}`}>
                   {/* Visual Representation */}
                   <div className="h-56 bg-slate-900 flex items-center justify-center relative overflow-hidden shrink-0">
                     {isDecrypted ? (
-                      <img src={isDecrypted.dataUrl} className="w-full h-full object-contain bg-slate-950" alt="Decrypted" />
+                      category === 'image' ? (
+                        <div className="w-full h-full relative group/img">
+                          <img src={isDecrypted.dataUrl} className="w-full h-full object-contain bg-slate-950 p-2" alt={resolvedFileName || "Decrypted"} />
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                            <a
+                              href={isDecrypted.dataUrl}
+                              download={resolvedFileName || `decrypted_image_${record.id.slice(0, 6)}.png`}
+                              className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-lg"
+                            >
+                              <Download className="w-3.5 h-3.5" /> Download
+                            </a>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className={`w-full h-full flex flex-col items-center justify-center p-6 ${details.bgColor} relative`}>
+                          <div className={`p-4 rounded-2xl bg-slate-900/80 border ${details.borderColor} shadow-2xl mb-3`}>
+                            <CategoryIcon className={`w-12 h-12 ${details.color}`} />
+                          </div>
+                          <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded border ${details.badgeColor} mb-2`}>
+                            {details.label}
+                          </span>
+                          <p className="text-sm font-semibold text-white truncate max-w-[200px] text-center" title={resolvedFileName}>
+                            {resolvedFileName || 'Decrypted Document'}
+                          </p>
+                          {resolvedSize && (
+                            <span className="text-[11px] font-mono text-slate-400 mt-1">
+                              {formatFileSize(resolvedSize)}
+                            </span>
+                          )}
+                        </div>
+                      )
                     ) : (
                       <>
                         {/* Matrix-like animation background */}
@@ -492,29 +744,64 @@ export const Vault: React.FC = () => {
                           {isDecrypting ? (
                             <div className="flex flex-col items-center">
                               <RefreshCw className="w-10 h-10 text-blue-500 animate-spin mb-3" />
-                              <span className="text-xs text-blue-400 font-mono">Decrypting...</span>
+                              <span className="text-xs text-blue-400 font-mono">Decrypting Zero-Knowledge Blob...</span>
                             </div>
                           ) : (
                             <>
                               <div className="p-3 bg-slate-800 rounded-full mb-3 border border-slate-700 shadow-xl">
                                 <Lock className="w-8 h-8 text-blue-500" />
                               </div>
-                              <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-slate-400">Encrypted</span>
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-slate-400">Encrypted</span>
+                                {record.metadata?.mimeType && (
+                                  <span className={`text-[9px] font-mono uppercase px-1.5 py-0.5 rounded border ${details.badgeColor}`}>
+                                    {category}
+                                  </span>
+                                )}
+                              </div>
                             </>
                           )}
                         </div>
                       </>
                     )}
 
-                    {/* Status Badge */}
-                    <div className="absolute top-3 right-3 px-2 py-1 bg-black/60 backdrop-blur-md rounded border border-white/10 text-[10px] text-slate-300 font-mono">
-                      {record.timestamp ? new Date(record.timestamp).toLocaleDateString() : 'Unknown Date'}
+                    {/* Status Badge & Delete Control */}
+                    <div className="absolute top-3 right-3 flex items-center gap-1.5 z-20">
+                      <div className="px-2 py-1 bg-black/60 backdrop-blur-md rounded border border-white/10 text-[10px] text-slate-300 font-mono">
+                        {record.timestamp ? new Date(record.timestamp).toLocaleDateString() : 'Unknown Date'}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteRecord(record.id);
+                        }}
+                        className="p-1 bg-black/60 hover:bg-red-600/90 text-slate-400 hover:text-white rounded border border-white/10 backdrop-blur-md transition-colors shadow"
+                        title="Delete file from private vault"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
+
+                    {/* File Size Badge if known */}
+                    {resolvedSize && (
+                      <div className="absolute top-3 left-3 px-2 py-0.5 bg-slate-900/80 backdrop-blur-md rounded border border-white/10 text-[10px] text-slate-300 font-mono">
+                        {formatFileSize(resolvedSize)}
+                      </div>
+                    )}
                   </div>
 
                   {/* Info */}
                   <div className="p-5 flex flex-col flex-1">
                     <div className="space-y-3 mb-5 flex-1">
+                      {resolvedFileName && (
+                        <div>
+                          <p className="text-[10px] uppercase text-slate-500 font-bold tracking-wider">File Name</p>
+                          <p className="text-xs font-semibold text-white truncate opacity-90 mt-0.5" title={resolvedFileName}>
+                            {resolvedFileName}
+                          </p>
+                        </div>
+                      )}
                       <div>
                         <p className="text-[10px] uppercase text-slate-500 font-bold tracking-wider">Blockchain Ref (IPFS CID)</p>
                         <p className="text-xs font-mono text-slate-300 truncate opacity-80 mt-1" title={record.ipfsCid}>{record.ipfsCid}</p>
@@ -547,7 +834,7 @@ export const Vault: React.FC = () => {
                       )}
                     </div>
 
-                    {!isDecrypted && (
+                    {!isDecrypted ? (
                       <button
                         onClick={() => handleDecryptView(record)}
                         disabled={isDecrypting}
@@ -559,11 +846,33 @@ export const Vault: React.FC = () => {
                         {isDecrypting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
                         <span>{isDecrypting ? 'Verifying Key...' : 'Decrypt Content'}</span>
                       </button>
-                    )}
-                    {isDecrypted && (
-                      <div className="w-full py-2.5 bg-green-900/20 border border-green-900/50 text-green-400 text-sm font-medium rounded flex items-center justify-center space-x-2">
-                        <Eye className="w-4 h-4" />
-                        <span>Visible</span>
+                    ) : (
+                      <div className="space-y-2">
+                        <div className="w-full py-2 bg-green-900/20 border border-green-900/50 text-green-400 text-xs font-medium rounded flex items-center justify-center space-x-2">
+                          <Eye className="w-4 h-4" />
+                          <span>Decrypted & Verified</span>
+                        </div>
+                        <div className="flex gap-2">
+                          {(category === 'pdf' || category === 'image' || category === 'text') && (
+                            <a
+                              href={isDecrypted.dataUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 hover:text-white text-xs font-medium rounded flex items-center justify-center gap-1.5 transition-colors"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              <span>Open</span>
+                            </a>
+                          )}
+                          <a
+                            href={isDecrypted.dataUrl}
+                            download={resolvedFileName || `decrypted_file_${record.id.slice(0, 8)}`}
+                            className="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded flex items-center justify-center gap-1.5 transition-all shadow-md shadow-blue-600/20"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Download</span>
+                          </a>
+                        </div>
                       </div>
                     )}
                   </div>

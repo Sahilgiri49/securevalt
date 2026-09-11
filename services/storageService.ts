@@ -1,37 +1,42 @@
 import { VaultRecord, EncryptedMetadata } from '../types';
-
-// Mock delay to simulate network latency
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-
-const STORAGE_KEY = 'secure_vault_ledger';
-
 import { addToBlockchain, fetchFromBlockchain } from './web3Service';
 
+const getLocalStorageKey = (userKey: string): string => `secure_vault_ledger_${userKey}`;
+
+/**
+ * Uploads an encrypted bundle isolated to the authenticated user's unique userKey.
+ */
 export const uploadRecord = async (
   encryptedData: string,
   metadata: EncryptedMetadata,
-  hash: string
+  hash: string,
+  userKey: string
 ): Promise<VaultRecord> => {
+  if (!userKey) {
+    throw new Error("Authentication required: Unique User Key is missing for upload.");
+  }
 
-  // 1. Prepare JSON Payload (Data + Metadata)
-  // We store the encrypted data AND the metadata (IV, Salt, MimeType) in a single JSON on IPFS.
+  // 1. Prepare JSON Payload (Data + Metadata + User Key)
+  // We store the encrypted data, metadata, hash, and userKey together.
   const payload = JSON.stringify({
     encryptedData,
     metadata,
-    hash
+    hash,
+    userKey
   });
 
   const blob = new Blob([payload], { type: 'application/json' });
   const file = new File([blob], `secure_record_${Date.now()}.json`);
 
-  // 2. Upload to Pinata IPFS
+  // 2. Upload to Pinata IPFS with isolated metadata keyvalues
   const formData = new FormData();
   formData.append('file', file);
 
   const pinataMetadata = JSON.stringify({
-    name: `SecureVault_Record_${Date.now()}`,
+    name: `SecureVault_${userKey.slice(0, 10)}_${Date.now()}`,
     keyvalues: {
       type: 'encrypted_bundle',
+      userKey: userKey, // Filterable on Pinata API
       hash_integrity: hash
     }
   });
@@ -52,22 +57,26 @@ export const uploadRecord = async (
     const resData = await res.json();
     const realCid = resData.IpfsHash;
 
-    // 3. STORAGE UPGRADE: Mint to Blockchain (Polygon Amoy)
-    // This replaces LocalStorage as the "Source of Truth"
-    await addToBlockchain(realCid, hash);
+    // 3. Mint to Blockchain (Polygon Amoy) for timestamp and tamper-proof verification
+    try {
+      await addToBlockchain(realCid, hash);
+    } catch (chainErr) {
+      console.warn("Blockchain mint warning (file pinned to IPFS):", chainErr);
+    }
 
-    // 4. Create Record (Client-side return only)
+    // 4. Create Record isolated to userKey
     const newRecord: VaultRecord = {
       id: crypto.randomUUID(),
       ipfsCid: realCid,
-      ownerRef: 'AdminWallet',
+      ownerRef: userKey,
+      userKey: userKey,
       timestamp: Date.now(),
       encryptedData,
       metadata,
       hash
     };
 
-    updateLocalCache(newRecord);
+    updateLocalCache(newRecord, userKey);
     return newRecord;
 
   } catch (error) {
@@ -76,42 +85,90 @@ export const uploadRecord = async (
   }
 };
 
-export const fetchRecords = async (): Promise<VaultRecord[]> => {
+/**
+ * Fetches only records strictly belonging to the given userKey.
+ * Never returns records belonging to other users.
+ */
+export const fetchRecords = async (userKey: string): Promise<VaultRecord[]> => {
+  if (!userKey) {
+    return [];
+  }
+
   try {
-    // Fetch from Blockchain
-    const chainData = await fetchFromBlockchain();
+    // 1. Retrieve local cache for this specific user
+    const localData = getLocalCache(userKey);
 
-    // Retrieve local cache to see if we already have the data
-    const localData = getLocalCache();
+    // 2. Query Pinata for pins tagged with this userKey (for cross-browser / fresh device sync)
+    let cloudPins: any[] = [];
+    try {
+      const pinataRes = await fetch(
+        `https://api.pinata.cloud/data/pinList?status=pinned&metadata[keyvalues]={"userKey":{"value":"${userKey}","op":"eq"}}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${import.meta.env.VITE_PINATA_JWT}`
+          }
+        }
+      );
+      if (pinataRes.ok) {
+        const pinataData = await pinataRes.json();
+        cloudPins = pinataData.rows || [];
+      }
+    } catch (pinErr) {
+      console.warn("Pinata user pinList fetch failed, using local cache", pinErr);
+    }
 
-    return chainData.map((item: any) => {
-      const localMatch = localData.find(l => l.ipfsCid === item.cid);
-      return {
-        id: localMatch?.id || crypto.randomUUID(),
-        ipfsCid: item.cid,
-        ownerRef: 'Blockchain',
-        timestamp: Number(item.timestamp),
-        // If local match exists, populate data. Else leave empty to indicate "Needs Fetch"
-        encryptedData: localMatch?.encryptedData || '',
-        metadata: localMatch?.metadata || { iv: '', salt: '', mimeType: '' },
-        hash: item.fileHash
-      };
-    }).reverse();
+    // 3. Merge Pinata cloud records into user's local records if not present
+    const recordsMap = new Map<string, VaultRecord>();
+    
+    // First, add all locally cached items (strictly matching userKey)
+    localData.filter(r => r.ownerRef === userKey || r.userKey === userKey).forEach(r => {
+      recordsMap.set(r.ipfsCid, r);
+    });
+
+    // Second, add cloud items that belong to this userKey
+    cloudPins.forEach(pin => {
+      const cid = pin.ipfs_pin_hash;
+      if (!recordsMap.has(cid)) {
+        recordsMap.set(cid, {
+          id: crypto.randomUUID(),
+          ipfsCid: cid,
+          ownerRef: userKey,
+          userKey: userKey,
+          timestamp: new Date(pin.date_pinned).getTime(),
+          encryptedData: '', // Needs IPFS hydration
+          metadata: { iv: '', salt: '', mimeType: '' },
+          hash: pin.metadata?.keyvalues?.hash_integrity || ''
+        });
+      }
+    });
+
+    const merged = Array.from(recordsMap.values()).sort((a, b) => b.timestamp - a.timestamp);
+    return merged;
 
   } catch (err) {
-    console.warn("Blockchain fetch failed, falling back to local", err);
-    return getLocalCache();
+    console.warn("Error fetching user records, falling back to local cache", err);
+    return getLocalCache(userKey).filter(r => r.ownerRef === userKey || r.userKey === userKey);
   }
 };
 
-// New Helper to fetch actual content from IPFS if missing locally
-export const hydrateRecordFromIPFS = async (cid: string): Promise<{ encryptedData: string, metadata: EncryptedMetadata }> => {
+/**
+ * Hydrates file content from IPFS while verifying the payload belongs to expectedUserKey.
+ */
+export const hydrateRecordFromIPFS = async (
+  cid: string,
+  expectedUserKey: string
+): Promise<{ encryptedData: string; metadata: EncryptedMetadata }> => {
   try {
-    // Use a public gateway or Pinata gateway
     const res = await fetch(`https://gateway.pinata.cloud/ipfs/${cid}`);
     if (!res.ok) throw new Error("Failed to fetch from IPFS");
 
     const json = await res.json();
+
+    // Strict cross-user protection: verify the decrypted payload belongs to this userKey
+    if (json.userKey && json.userKey !== expectedUserKey) {
+      throw new Error("Access Denied: Record belongs to another user space.");
+    }
+
     return {
       encryptedData: json.encryptedData,
       metadata: json.metadata
@@ -122,17 +179,53 @@ export const hydrateRecordFromIPFS = async (cid: string): Promise<{ encryptedDat
   }
 };
 
-// Local Storage Helpers
-function getLocalCache(): VaultRecord[] {
-  const raw = localStorage.getItem(STORAGE_KEY);
+/**
+ * Deletes a record from the user's isolated vault with authorization checks.
+ */
+export const deleteRecord = async (
+  recordId: string,
+  userKey: string
+): Promise<void> => {
+  if (!userKey) throw new Error("Unauthorized: missing user key.");
+
+  const cache = getLocalCache(userKey);
+  const target = cache.find(r => r.id === recordId);
+
+  if (target && target.ownerRef !== userKey && target.userKey !== userKey) {
+    throw new Error("Unauthorized: You do not own this record.");
+  }
+
+  // Remove from local cache
+  const updated = cache.filter(r => r.id !== recordId);
+  localStorage.setItem(getLocalStorageKey(userKey), JSON.stringify(updated));
+
+  // Optionally unpin from Pinata in background if CID is known
+  if (target?.ipfsCid) {
+    fetch(`https://api.pinata.cloud/pinning/unpin/${target.ipfsCid}`, {
+      method: "DELETE",
+      headers: {
+        'Authorization': `Bearer ${import.meta.env.VITE_PINATA_JWT}`
+      }
+    }).catch(e => console.warn("Pinata unpin warning:", e));
+  }
+};
+
+// Local Storage Helpers Scoped to userKey
+function getLocalCache(userKey: string): VaultRecord[] {
+  if (!userKey) return [];
+  const raw = localStorage.getItem(getLocalStorageKey(userKey));
   return raw ? JSON.parse(raw) : [];
 }
 
-function updateLocalCache(record: VaultRecord) {
-  const cache = getLocalCache();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify([record, ...cache]));
+function updateLocalCache(record: VaultRecord, userKey: string) {
+  if (!userKey) return;
+  const cache = getLocalCache(userKey);
+  const filtered = cache.filter(r => r.ipfsCid !== record.ipfsCid);
+  localStorage.setItem(getLocalStorageKey(userKey), JSON.stringify([record, ...filtered]));
 }
 
-export const clearVault = () => {
-  localStorage.removeItem(STORAGE_KEY);
+export const clearVault = (userKey: string) => {
+  if (userKey) {
+    localStorage.removeItem(getLocalStorageKey(userKey));
+  }
 };

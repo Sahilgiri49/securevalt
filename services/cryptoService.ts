@@ -1,12 +1,15 @@
 import { EncryptedMetadata } from '../types';
 
-// Utils for ArrayBuffer <-> Base64
+// Optimized Utils for ArrayBuffer <-> Base64 using 32KB chunks
+// to prevent call stack limits and memory freezes with larger files (up to 25MB)
 const bufferToBase64 = (buffer: ArrayBuffer): string => {
-  let binary = '';
   const bytes = new Uint8Array(buffer);
-  const len = bytes.byteLength;
-  for (let i = 0; i < len; i++) {
-    binary += String.fromCharCode(bytes[i]);
+  const len = bytes.length;
+  const chunkSize = 0x8000; // 32KB chunk
+  let binary = '';
+  for (let i = 0; i < len; i += chunkSize) {
+    const chunk = bytes.subarray(i, Math.min(i + chunkSize, len));
+    binary += String.fromCharCode.apply(null, chunk as unknown as number[]);
   }
   return window.btoa(binary);
 };
@@ -22,15 +25,101 @@ const base64ToBuffer = (base64: string): ArrayBuffer => {
 };
 
 /**
- * Derives a cryptographic key from a password using PBKDF2.
- * SECURITY UPGRADE: Increased iterations to 600,000 (OWASP 2024 Recommendation).
- * This makes brute-forcing significantly harder but takes ~0.5s on a modern CPU.
+ * Fallback MIME type detection based on file extension
  */
-export const deriveKey = async (password: string, salt: Uint8Array): Promise<CryptoKey> => {
+export const getMimeTypeFromFileName = (fileName: string): string => {
+  const ext = fileName.split('.').pop()?.toLowerCase() || '';
+  switch (ext) {
+    case 'pdf': return 'application/pdf';
+    case 'doc': return 'application/msword';
+    case 'docx': return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    case 'ppt': return 'application/vnd.ms-powerpoint';
+    case 'pptx': return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    case 'xls': return 'application/vnd.ms-excel';
+    case 'xlsx': return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    case 'csv': return 'text/csv';
+    case 'txt': return 'text/plain';
+    case 'png': return 'image/png';
+    case 'jpg':
+    case 'jpeg': return 'image/jpeg';
+    case 'gif': return 'image/gif';
+    case 'webp': return 'image/webp';
+    case 'svg': return 'image/svg+xml';
+    case 'zip': return 'application/zip';
+    case 'json': return 'application/json';
+    default: return 'application/octet-stream';
+  }
+};
+
+export const formatFileSize = (bytes?: number): string => {
+  if (bytes === undefined || bytes === null || isNaN(bytes)) return 'Unknown size';
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb.toFixed(1)} KB`;
+  const mb = kb / 1024;
+  return `${mb.toFixed(1)} MB`;
+};
+
+export type FileCategory = 'image' | 'pdf' | 'word' | 'excel' | 'powerpoint' | 'text' | 'archive' | 'general';
+
+export const getFileCategory = (mimeType?: string, fileName?: string): FileCategory => {
+  const mime = (mimeType || '').toLowerCase();
+  const ext = (fileName || '').split('.').pop()?.toLowerCase() || '';
+
+  if (mime.startsWith('image/') || ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'ico', 'bmp'].includes(ext)) {
+    return 'image';
+  }
+  if (mime.includes('pdf') || ext === 'pdf') {
+    return 'pdf';
+  }
+  if (mime.includes('word') || ['doc', 'docx'].includes(ext)) {
+    return 'word';
+  }
+  if (mime.includes('excel') || mime.includes('spreadsheet') || ['xls', 'xlsx', 'csv'].includes(ext)) {
+    return 'excel';
+  }
+  if (mime.includes('presentation') || mime.includes('powerpoint') || ['ppt', 'pptx'].includes(ext)) {
+    return 'powerpoint';
+  }
+  if (mime.startsWith('text/') || ['txt', 'md', 'json', 'xml'].includes(ext)) {
+    return 'text';
+  }
+  if (mime.includes('zip') || mime.includes('compressed') || mime.includes('tar') || ['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
+    return 'archive';
+  }
+  return 'general';
+};
+
+/**
+ * Derives a deterministic, zero-PII user key from the authenticated session UID.
+ * Never stores or reveals any personally identifiable information (no email, name, phone).
+ * Format: UK_<hex string>
+ */
+export const deriveUserVaultKey = async (uid: string): Promise<string> => {
   const enc = new TextEncoder();
+  const domainSalt = "SECURE_VAULT_ZERO_PII_DOMAIN_SALT_v1";
+  const data = enc.encode(`${domainSalt}:${uid}`);
+  const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  const hex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return `UK_${hex.slice(0, 20)}`;
+};
+
+/**
+ * Derives a cryptographic key from a composite of Master Password + Unique User Key using PBKDF2.
+ * SECURITY UPGRADE: Increased iterations to 600,000 (OWASP 2024 Recommendation).
+ * 
+ * CORE REQUIREMENT: Same Password != Same Access!
+ * Two users with the identical password (e.g. '12345') will derive completely different 256-bit AES keys
+ * because their userKey is bound into the key material. User A cannot decrypt User B's files.
+ */
+export const deriveKey = async (password: string, userKey: string, salt: Uint8Array): Promise<CryptoKey> => {
+  const enc = new TextEncoder();
+  // Bound key derivation: Combines master passphrase + unique user key
+  const compositeSecret = `${password}:::${userKey}`;
   const keyMaterial = await window.crypto.subtle.importKey(
     "raw",
-    enc.encode(password),
+    enc.encode(compositeSecret),
     { name: "PBKDF2" },
     false,
     ["deriveKey"]
@@ -51,17 +140,22 @@ export const deriveKey = async (password: string, salt: Uint8Array): Promise<Cry
 };
 
 /**
- * Encrypts file data using AES-GCM-256.
+ * Encrypts file data using AES-GCM-256 bound to password + userKey.
+ * Supports any format (PDF, PPT, DOC, XLS, images, etc.)
  * Generates a random IV and Salt.
  */
 export const encryptFile = async (
   file: File, 
-  password: string
+  password: string,
+  userKey: string
 ): Promise<{ encryptedData: string; metadata: EncryptedMetadata; hash: string }> => {
+  if (!userKey) {
+    throw new Error("Authentication required: Unique User Key is missing for encryption.");
+  }
   
-  // 1. Prepare Salt and Key
+  // 1. Prepare Salt and Key bound to composite (password + userKey)
   const salt = window.crypto.getRandomValues(new Uint8Array(16));
-  const key = await deriveKey(password, salt);
+  const key = await deriveKey(password, userKey, salt);
   
   // 2. Prepare IV (Initialization Vector) - Must be unique per encryption
   const iv = window.crypto.getRandomValues(new Uint8Array(12)); // 96-bit IV for GCM
@@ -84,33 +178,42 @@ export const encryptFile = async (
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 
+  const mimeType = file.type || getMimeTypeFromFileName(file.name);
+
   return {
     encryptedData: bufferToBase64(encryptedBuffer),
     metadata: {
       iv: bufferToBase64(iv.buffer),
       salt: bufferToBase64(salt.buffer),
-      mimeType: file.type || 'application/octet-stream'
+      mimeType,
+      fileName: file.name,
+      fileSize: file.size
     },
     hash: hashHex
   };
 };
 
 /**
- * Decrypts data using the password and stored metadata (Salt + IV).
+ * Decrypts data using the password, userKey, and stored metadata (Salt + IV).
  */
 export const decryptFile = async (
   encryptedDataBase64: string,
   metadata: EncryptedMetadata,
-  password: string
-): Promise<string> => { // Returns Data URL
+  password: string,
+  userKey: string
+): Promise<string> => { // Returns Blob URL
+  if (!userKey) {
+    throw new Error("Authentication required: Unique User Key is missing for decryption.");
+  }
+
   try {
     // 1. Reconstruct Buffers
     const salt = new Uint8Array(base64ToBuffer(metadata.salt));
     const iv = new Uint8Array(base64ToBuffer(metadata.iv));
     const encryptedData = base64ToBuffer(encryptedDataBase64);
 
-    // 2. Derive Key (Must allow failure here if password is wrong)
-    const key = await deriveKey(password, salt);
+    // 2. Derive Key bound to (password + userKey)
+    const key = await deriveKey(password, userKey, salt);
 
     // 3. Decrypt
     const decryptedBuffer = await window.crypto.subtle.decrypt(
@@ -122,13 +225,13 @@ export const decryptFile = async (
       encryptedData
     );
 
-    // 4. Convert to Blob/URL for display
-    // FIX: Use the stored mimeType so the browser knows how to display it
-    const blob = new Blob([decryptedBuffer], { type: metadata.mimeType || 'image/png' });
+    // 4. Convert to Blob/URL for display and download
+    const mime = metadata.mimeType || (metadata.fileName ? getMimeTypeFromFileName(metadata.fileName) : 'application/octet-stream');
+    const blob = new Blob([decryptedBuffer], { type: mime });
     return URL.createObjectURL(blob);
   } catch (error) {
     console.error("Decryption failed", error);
-    throw new Error("Invalid password or corrupted data.");
+    throw new Error("Invalid password or user key unauthorized for this data.");
   }
 };
 
