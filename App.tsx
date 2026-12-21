@@ -41,8 +41,8 @@ export default function App() {
               path="/vault"
               element={
                 <PrivateRoute>
-                  <div className="min-h-screen bg-slate-950 pb-20 overflow-x-hidden">
-                    <div className="w-full h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500" />
+                  <div className="min-h-screen bg-[#020617] text-[#f1f5f9] pb-20 overflow-x-hidden selection:bg-[#f1f5f9]/20 selection:text-[#f1f5f9]">
+                    <div className="w-full h-px bg-slate-800" />
                     <Vault />
                   </div>
                 </PrivateRoute>

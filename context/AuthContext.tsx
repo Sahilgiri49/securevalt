@@ -150,8 +150,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return (
         <AuthContext.Provider value={value}>
             {loading ? (
-                <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-                    <div className="text-blue-500 text-xl font-mono animate-pulse">Initializing Security Protocols...</div>
+                <div className="min-h-screen bg-[#020617] flex items-center justify-center">
+                    <div className="text-[#f1f5f9] text-sm tracking-[0.24em] uppercase font-semibold animate-pulse">Initializing Security Protocols...</div>
                 </div>
             ) : (
                 children
