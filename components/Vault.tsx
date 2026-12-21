@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  Lock, Unlock, Upload, Eye, EyeOff, RefreshCw, ShieldCheck, AlertTriangle, X, Camera, 
-  ShieldAlert, LogOut, Home, FileText, FileSpreadsheet, FileArchive, FileCode, FileImage, 
-  File as FileIcon, Download, ExternalLink, Trash2, Copy, Check, SwitchCamera
+import {
+  Lock, Unlock, Upload, Eye, EyeOff, RefreshCw, ShieldCheck, AlertTriangle, X, Camera,
+  ShieldAlert, LogOut, Home, FileText, FileSpreadsheet, FileArchive, FileCode, FileImage,
+  File as FileIcon, Download, ExternalLink, Trash2, Copy, Check, SwitchCamera, ArrowLeft,
+  FolderLock, UploadCloud, KeyRound, Maximize2
 } from 'lucide-react';
-import { 
-  encryptFile, decryptFile, calculatePasswordStrength, 
-  formatFileSize, getFileCategory, FileCategory 
+import {
+  encryptFile, decryptFile, calculatePasswordStrength,
+  formatFileSize, getFileCategory, FileCategory
 } from '../services/cryptoService';
-import DatabaseWithRestApi from './ui/database-with-rest-api';
 import { uploadRecord, fetchRecords, clearVault, hydrateRecordFromIPFS, deleteRecord } from '../services/storageService';
 import { VaultRecord, VaultState, DecryptedFile } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -95,17 +95,50 @@ export const getCategoryDetails = (category: FileCategory) => {
   }
 };
 
+type VaultMode = 'choose' | 'store' | 'access';
+
+type PendingPasswordAction =
+  | { type: 'encrypt' }
+  | { type: 'decrypt'; record: VaultRecord }
+  | null;
+
 export const Vault: React.FC = () => {
   const { logout, userKey } = useAuth();
   const toast = useToast();
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+
+  // Navigation / Mode state
+  const [activeMode, setActiveMode] = useState<VaultMode>('choose');
+  const [recordsLoaded, setRecordsLoaded] = useState(false);
+
+  // First-time Master Password Creation state
+  const [hasCreatedMasterPw, setHasCreatedMasterPw] = useState<boolean>(true);
+  const [showCreateMasterModal, setShowCreateMasterModal] = useState(false);
+  const [newMasterPw, setNewMasterPw] = useState('');
+  const [confirmNewMasterPw, setConfirmNewMasterPw] = useState('');
+  const [showNewMasterPw, setShowNewMasterPw] = useState(false);
+  const [createPwAck, setCreatePwAck] = useState(false);
+  const [rememberOnCreate, setRememberOnCreate] = useState(false);
+  const [newPwStrength, setNewPwStrength] = useState({ score: 0, label: '', color: '' });
+
+  // Session Remember Password state (persists until logout)
+  const [rememberSessionPw, setRememberSessionPw] = useState(false);
+  const [sessionPassword, setSessionPassword] = useState<string | null>(null);
+
+  // On-demand Master Password Prompt Modal (for Encrypt or Decrypt)
+  const [pendingAction, setPendingAction] = useState<PendingPasswordAction>(null);
+  const [promptPassword, setPromptPassword] = useState('');
+  const [showPromptPassword, setShowPromptPassword] = useState(false);
+  const [promptError, setPromptError] = useState('');
+
+  // File / Upload state
   const [copiedKey, setCopiedKey] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<VaultState>(VaultState.IDLE);
+  const [mainErrorMsg, setMainErrorMsg] = useState('');
 
-  // Camera State
+  // Camera state
   const [showCamera, setShowCamera] = useState(false);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [isSwitchingCamera, setIsSwitchingCamera] = useState(false);
@@ -113,33 +146,68 @@ export const Vault: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
 
-  // Master Password Acknowledgment Modal State
-  const [showPasswordWarningModal, setShowPasswordWarningModal] = useState(false);
-  const [pwWarningChecked, setPwWarningChecked] = useState(false);
-
-  // Global status only for Upload workflow
-  const [uploadStatus, setUploadStatus] = useState<VaultState>(VaultState.IDLE);
-
-  // Localized status for decryption
+  // Vault Records & Decryption state
+  const [records, setRecords] = useState<VaultRecord[]>([]);
+  const [decryptedFiles, setDecryptedFiles] = useState<DecryptedFile[]>([]);
   const [decryptingId, setDecryptingId] = useState<string | null>(null);
   const [decryptionErrors, setDecryptionErrors] = useState<Record<string, string>>({});
 
-  const [records, setRecords] = useState<VaultRecord[]>([]);
-  const [decryptedFiles, setDecryptedFiles] = useState<DecryptedFile[]>([]);
-  const [mainErrorMsg, setMainErrorMsg] = useState('');
-  const [isFilteringMyData, setIsFilteringMyData] = useState(false);
+  // Single-item Animated Big Viewer Modal
+  const [viewingFileId, setViewingFileId] = useState<string | null>(null);
 
-  // Password Strength State
-  const [pwStrength, setPwStrength] = useState({ score: 0, label: '', color: '' });
+  // Sync new password strength meter
+  useEffect(() => {
+    setNewPwStrength(calculatePasswordStrength(newMasterPw));
+  }, [newMasterPw]);
 
   // Initial Load isolated to userKey
   useEffect(() => {
-    if (userKey) {
-      loadRecords();
-    } else {
-      setRecords([]);
-      setDecryptedFiles([]);
-    }
+    let cancelled = false;
+
+    const initVault = async () => {
+      if (!userKey) {
+        setRecords([]);
+        setDecryptedFiles([]);
+        setSessionPassword(null);
+        setRememberSessionPw(false);
+        setRecordsLoaded(false);
+        return;
+      }
+
+      // Restore session remember state if any
+      const savedRemember = sessionStorage.getItem(`sv_remember_pw_${userKey}`) === 'true';
+      const savedPw = sessionStorage.getItem(`sv_session_pw_${userKey}`);
+      setRememberSessionPw(savedRemember);
+      setSessionPassword(savedRemember && savedPw ? savedPw : null);
+
+      try {
+        const data = await fetchRecords(userKey);
+        if (cancelled) return;
+        setRecords(data);
+        setRecordsLoaded(true);
+
+        const createdKey = `sv_master_created_${userKey}`;
+        const alreadyCreated = localStorage.getItem(createdKey) === 'true' || data.length > 0;
+        if (alreadyCreated) {
+          localStorage.setItem(createdKey, 'true');
+          setHasCreatedMasterPw(true);
+          setShowCreateMasterModal(false);
+        } else {
+          setHasCreatedMasterPw(false);
+          setShowCreateMasterModal(true);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setRecordsLoaded(true);
+          toast.error(getFriendlyErrorMessage(err, 'Failed to load vault records.'), 'Load Error');
+        }
+      }
+    };
+
+    initVault();
+    return () => {
+      cancelled = true;
+    };
   }, [userKey]);
 
   const copyUserKey = () => {
@@ -153,6 +221,12 @@ export const Vault: React.FC = () => {
 
   const handleLogout = async () => {
     try {
+      if (userKey) {
+        sessionStorage.removeItem(`sv_session_pw_${userKey}`);
+        sessionStorage.removeItem(`sv_remember_pw_${userKey}`);
+      }
+      setSessionPassword(null);
+      setRememberSessionPw(false);
       await logout();
       toast.success('Logged out securely.');
     } catch (error) {
@@ -160,10 +234,6 @@ export const Vault: React.FC = () => {
       toast.error(getFriendlyErrorMessage(error, 'Failed to log out.'));
     }
   };
-
-  useEffect(() => {
-    setPwStrength(calculatePasswordStrength(password));
-  }, [password]);
 
   // Handle File Preview (only for images)
   useEffect(() => {
@@ -202,7 +272,6 @@ export const Vault: React.FC = () => {
     }
 
     try {
-      // Stop any active stream before opening a new one
       if (cameraStream) {
         cameraStream.getTracks().forEach(track => track.stop());
       }
@@ -214,7 +283,6 @@ export const Vault: React.FC = () => {
           audio: false
         });
       } catch (constraintErr: any) {
-        // Fallback if specific facingMode isn't supported (e.g. desktop webcam)
         if (constraintErr?.name === 'OverconstrainedError' || constraintErr?.name === 'NotFoundError') {
           stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
         } else {
@@ -294,25 +362,61 @@ export const Vault: React.FC = () => {
     }
   };
 
-  const executeEncryptAndUpload = async () => {
-    if (!file || !password || !userKey) return;
+  // First-time Master Password Creation Handler
+  const handleCreateMasterPassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userKey) return;
 
-    if (pwStrength.score < 30) {
-      if (!confirm("Your password is very weak. A strong password is required for this security vault. Continue anyway?")) {
-        return;
-      }
+    if (newMasterPw.length < 6) {
+      toast.warning('Please choose a Master Password with at least 6 characters.', 'Password Too Short');
+      return;
     }
+    if (newMasterPw !== confirmNewMasterPw) {
+      toast.error('Master Passwords do not match.', 'Mismatch');
+      return;
+    }
+    if (!createPwAck) {
+      toast.warning('Please acknowledge the No Password Recovery notice.', 'Confirmation Required');
+      return;
+    }
+
+    localStorage.setItem(`sv_master_created_${userKey}`, 'true');
+    setHasCreatedMasterPw(true);
+    setShowCreateMasterModal(false);
+
+    if (rememberOnCreate) {
+      setRememberSessionPw(true);
+      setSessionPassword(newMasterPw);
+      sessionStorage.setItem(`sv_remember_pw_${userKey}`, 'true');
+      sessionStorage.setItem(`sv_session_pw_${userKey}`, newMasterPw);
+    }
+
+    setNewMasterPw('');
+    setConfirmNewMasterPw('');
+    toast.success('Master Password created! You can now store and access your encrypted files.', 'Vault Ready');
+  };
+
+  // Gate mode selection for first-time users who closed the creation modal
+  const handleSelectMode = (mode: VaultMode) => {
+    if (mode !== 'choose' && !hasCreatedMasterPw) {
+      toast.info('Please create your Master Password first before storing or accessing files.', 'Setup Required');
+      setShowCreateMasterModal(true);
+      return;
+    }
+    setActiveMode(mode);
+  };
+
+  // Execute Encryption with provided password
+  const executeEncryptAndUpload = async (pwToUse: string) => {
+    if (!file || !pwToUse || !userKey) return;
 
     try {
       setMainErrorMsg('');
       setUploadStatus(VaultState.ENCRYPTING);
 
-      // 1. Client Side Encryption bound to composite (password + userKey)
-      const { encryptedData, metadata, hash } = await encryptFile(file, password, userKey);
+      const { encryptedData, metadata, hash } = await encryptFile(file, pwToUse, userKey);
 
       setUploadStatus(VaultState.UPLOADING);
-
-      // 2. Upload to Pinata IPFS & Blockchain isolated to userKey
       await uploadRecord(encryptedData, metadata, hash, userKey);
 
       setUploadStatus(VaultState.SUCCESS);
@@ -332,47 +436,35 @@ export const Vault: React.FC = () => {
     }
   };
 
-  const handleEncryptAndUpload = async () => {
+  const handleClickEncryptAndMint = async () => {
+    if (!hasCreatedMasterPw) {
+      toast.info('Create your Master Password first before storing files.', 'Setup Required');
+      setShowCreateMasterModal(true);
+      return;
+    }
     if (!file) {
       toast.warning('Please select a file or take a photo first.', 'No File Selected');
       return;
     }
-    if (!password) {
-      toast.warning('Please enter your Master Password before encrypting.', 'Master Password Required');
-      return;
+    if (rememberSessionPw && sessionPassword) {
+      await executeEncryptAndUpload(sessionPassword);
+    } else {
+      setPromptPassword('');
+      setPromptError('');
+      setPendingAction({ type: 'encrypt' });
     }
-    if (!userKey) return;
-
-    const ackKey = `sv_pw_ack_${userKey}`;
-    const hasAcknowledged = localStorage.getItem(ackKey) === 'true';
-    if (!hasAcknowledged) {
-      setPwWarningChecked(false);
-      setShowPasswordWarningModal(true);
-      return;
-    }
-
-    await executeEncryptAndUpload();
   };
 
-  const handleConfirmPasswordWarning = async () => {
-    if (!pwWarningChecked || !userKey) {
-      toast.warning('Please check the confirmation box to proceed.', 'Confirmation Required');
-      return;
-    }
-    localStorage.setItem(`sv_pw_ack_${userKey}`, 'true');
-    setShowPasswordWarningModal(false);
-    await executeEncryptAndUpload();
-  };
-
-  const handleDecryptView = async (record: VaultRecord) => {
-    if (!password || !userKey) {
-      setDecryptionErrors(prev => ({ ...prev, [record.id]: "Password required" }));
-      toast.warning('Enter your Master Password above to decrypt this file.', 'Password Required');
-      return;
-    }
+  // Execute Decryption with provided password
+  const executeDecryptAndView = async (record: VaultRecord, pwToUse: string): Promise<boolean> => {
+    if (!pwToUse || !userKey) return false;
 
     try {
-      if (decryptedFiles.find(d => d.id === record.id)) return;
+      const existing = decryptedFiles.find(d => d.id === record.id);
+      if (existing) {
+        setViewingFileId(record.id);
+        return true;
+      }
 
       setDecryptingId(record.id);
       setDecryptionErrors(prev => ({ ...prev, [record.id]: "" }));
@@ -381,42 +473,123 @@ export const Vault: React.FC = () => {
 
       let { encryptedData, metadata } = record;
 
-      // Hydrate from IPFS if missing (Fresh Browser Scenario)
       if (!encryptedData || !metadata.iv) {
         try {
-          console.log("Fetching content from IPFS...", record.ipfsCid);
           const cloudData = await hydrateRecordFromIPFS(record.ipfsCid, userKey);
           encryptedData = cloudData.encryptedData;
           metadata = cloudData.metadata;
-
-          // Update in-memory record
           setRecords(prev => prev.map(r => r.id === record.id ? { ...r, encryptedData, metadata } : r));
         } catch (ipfsErr) {
           console.error("IPFS Fetch Failed", ipfsErr);
           setDecryptionErrors(prev => ({ ...prev, [record.id]: "IPFS Network Error" }));
           toast.error('Could not fetch encrypted file from IPFS network.', 'IPFS Error');
           setDecryptingId(null);
-          return;
+          return false;
         }
       }
 
-      // Decrypt using composite (password + userKey)
-      const url = await decryptFile(encryptedData, metadata, password, userKey);
-
+      const url = await decryptFile(encryptedData, metadata, pwToUse, userKey);
       const fileName = metadata.fileName || `secure_file_${record.ipfsCid.slice(0, 8)}`;
       const mimeType = metadata.mimeType;
       const fileSize = metadata.fileSize;
 
       setDecryptedFiles(prev => [...prev, { id: record.id, dataUrl: url, fileName, mimeType, fileSize }]);
+      setViewingFileId(record.id);
       toast.success(`Decrypted "${fileName}" successfully.`, 'Decrypted');
+      return true;
     } catch (err) {
       console.error(err);
-      const errMsg = "Incorrect password or unauthorized user key";
+      const errMsg = "Incorrect Master Password";
       setDecryptionErrors(prev => ({ ...prev, [record.id]: errMsg }));
-      toast.error('Decryption failed. Check that your Master Password is exact.', 'Wrong Password');
+      toast.error('Decryption failed. Please check your Master Password.', 'Wrong Password');
+      return false;
     } finally {
       setDecryptingId(null);
     }
+  };
+
+  const handleSelectRecordToView = async (record: VaultRecord) => {
+    if (!hasCreatedMasterPw) {
+      toast.info('Create your Master Password first before accessing files.', 'Setup Required');
+      setShowCreateMasterModal(true);
+      return;
+    }
+
+    const existing = decryptedFiles.find(d => d.id === record.id);
+    if (existing) {
+      setViewingFileId(record.id);
+      return;
+    }
+
+    if (rememberSessionPw && sessionPassword) {
+      const ok = await executeDecryptAndView(record, sessionPassword);
+      if (!ok) {
+        // If stored session password didn't match this file, prompt user
+        setPromptPassword('');
+        setPromptError('Session password did not unlock this file. Enter the Master Password for this file.');
+        setPendingAction({ type: 'decrypt', record });
+      }
+    } else {
+      setPromptPassword('');
+      setPromptError('');
+      setPendingAction({ type: 'decrypt', record });
+    }
+  };
+
+  const handleSubmitPasswordPrompt = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingAction || !userKey) return;
+    if (!promptPassword.trim()) {
+      setPromptError('Please enter your Master Password.');
+      return;
+    }
+
+    // Persist checkbox state for this session (until logout)
+    sessionStorage.setItem(`sv_remember_pw_${userKey}`, rememberSessionPw ? 'true' : 'false');
+    if (rememberSessionPw) {
+      setSessionPassword(promptPassword);
+      sessionStorage.setItem(`sv_session_pw_${userKey}`, promptPassword);
+    } else {
+      setSessionPassword(null);
+      sessionStorage.removeItem(`sv_session_pw_${userKey}`);
+    }
+
+    const action = pendingAction;
+    const pw = promptPassword;
+    setPendingAction(null);
+    setPromptPassword('');
+    setPromptError('');
+
+    if (action.type === 'encrypt') {
+      await executeEncryptAndUpload(pw);
+    } else if (action.type === 'decrypt') {
+      await executeDecryptAndView(action.record, pw);
+    }
+  };
+
+  const handleRememberCheckboxChange = (checked: boolean) => {
+    setRememberSessionPw(checked);
+    if (userKey) {
+      sessionStorage.setItem(`sv_remember_pw_${userKey}`, checked ? 'true' : 'false');
+      if (!checked) {
+        setSessionPassword(null);
+        sessionStorage.removeItem(`sv_session_pw_${userKey}`);
+      }
+    }
+  };
+
+  const handleHideDecryptedFile = (recordId: string) => {
+    setDecryptedFiles(prev => prev.filter(d => d.id !== recordId));
+    if (viewingFileId === recordId) {
+      setViewingFileId(null);
+    }
+    toast.info('File hidden and locked back to encrypted state.', 'Hidden');
+  };
+
+  const handleHideAllFiles = () => {
+    setDecryptedFiles([]);
+    setViewingFileId(null);
+    toast.info('All viewed files have been hidden and locked.', 'Vault Locked');
   };
 
   const handleDeleteRecord = async (recordId: string) => {
@@ -427,6 +600,7 @@ export const Vault: React.FC = () => {
       await deleteRecord(recordId, userKey);
       setRecords(prev => prev.filter(r => r.id !== recordId));
       setDecryptedFiles(prev => prev.filter(d => d.id !== recordId));
+      if (viewingFileId === recordId) setViewingFileId(null);
       toast.success('File deleted from your private vault.', 'Deleted');
     } catch (err: any) {
       toast.error(getFriendlyErrorMessage(err, "Failed to delete file."), 'Delete Failed');
@@ -440,58 +614,15 @@ export const Vault: React.FC = () => {
     setFileError(null);
   };
 
-  const handleMyDataFilter = async () => {
-    if (!password || !userKey) {
-      toast.warning('Enter your Master Password first to filter matching files.', 'Password Required');
-      return;
-    }
-
-    setIsFilteringMyData(true);
-    setMainErrorMsg('');
-    const newDecryptedFiles: DecryptedFile[] = [];
-
-    for (const record of records) {
-      const existing = decryptedFiles.find(d => d.id === record.id);
-      if (existing) continue;
-
-      let { encryptedData, metadata } = record;
-
-      if (!encryptedData || !metadata.iv) {
-        try {
-          const cloudData = await hydrateRecordFromIPFS(record.ipfsCid, userKey);
-          encryptedData = cloudData.encryptedData;
-          metadata = cloudData.metadata;
-        } catch (ipfsErr) {
-          continue;
-        }
-      }
-
-      try {
-        const url = await decryptFile(encryptedData, metadata, password, userKey);
-        newDecryptedFiles.push({ 
-          id: record.id, 
-          dataUrl: url,
-          fileName: metadata.fileName || `secure_file_${record.ipfsCid.slice(0, 8)}`,
-          mimeType: metadata.mimeType,
-          fileSize: metadata.fileSize
-        });
-      } catch (err) {
-        // Skip decryption failure
-      }
-    }
-    
-    if (newDecryptedFiles.length > 0) {
-      setDecryptedFiles(prev => [...prev, ...newDecryptedFiles]);
-      toast.success(`Unlocked ${newDecryptedFiles.length} file${newDecryptedFiles.length === 1 ? '' : 's'} with your password.`, 'My Data');
-    } else {
-      toast.info('No additional files matched the entered Master Password.', 'No Matches');
-    }
-
-    setIsFilteringMyData(false);
-  };
+  // Resolve currently viewed item for the animated Big Viewer Modal
+  const viewingDecrypted = viewingFileId ? decryptedFiles.find(d => d.id === viewingFileId) : null;
+  const viewingRecord = viewingFileId ? records.find(r => r.id === viewingFileId) : null;
+  const viewingCategory = viewingDecrypted ? getFileCategory(viewingDecrypted.mimeType, viewingDecrypted.fileName) : 'other';
+  const viewingDetails = getCategoryDetails(viewingCategory);
+  const ViewingIcon = viewingDetails.icon;
 
   return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 space-y-6 sm:space-y-8">
+    <div className="max-w-5xl mx-auto px-3 sm:px-6 py-4 space-y-6 sm:space-y-8">
 
       {/* Header */}
       <div className="text-center space-y-4 pt-2 sm:pt-6 relative">
@@ -548,454 +679,828 @@ export const Vault: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Control Panel */}
-      <div className="bg-slate-800/50 backdrop-blur-sm border border-slate-700 rounded-2xl overflow-hidden shadow-2xl">
-        <div className="grid md:grid-cols-2">
-
-          {/* Left: Input & Key Gen */}
-          <div className="p-4 sm:p-6 md:p-8 space-y-6 sm:space-y-8 border-b md:border-b-0 md:border-r border-slate-700">
-
-            {/* Password Section */}
+      {/* First-Time Master Password Setup Banner (shown if user closed the dialog without creating one) */}
+      {recordsLoaded && !hasCreatedMasterPw && (
+        <div className="p-4 rounded-2xl bg-amber-950/30 border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg">
+          <div className="flex items-start gap-3">
+            <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-500/30 shrink-0">
+              <KeyRound className="w-5 h-5 text-amber-400" />
+            </div>
             <div>
-              <div className="flex justify-between items-baseline mb-2">
-                <label className="text-sm font-medium text-slate-300">Master Password</label>
-                <span className={`text-xs font-mono px-2 py-0.5 rounded ${pwStrength.color} text-black font-bold opacity-80`}>
-                  {pwStrength.label || 'REQUIRED'}
-                </span>
+              <h3 className="text-sm font-bold text-amber-200">Master Password Required</h3>
+              <p className="text-xs text-amber-200/80 mt-0.5 leading-relaxed">
+                Before you can store or access files, you must create your Master Password. We cannot recover it if forgotten.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowCreateMasterModal(true)}
+            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm transition-colors shrink-0 shadow"
+          >
+            Create Master Password
+          </button>
+        </div>
+      )}
+
+      {/* Mode Switcher Bar (when inside Store or Access) */}
+      {activeMode !== 'choose' && (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-900/70 border border-slate-800 rounded-2xl p-2.5 sm:p-3">
+          <button
+            type="button"
+            onClick={() => setActiveMode('choose')}
+            className="inline-flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>All Options</span>
+          </button>
+
+          <div className="grid grid-cols-2 gap-2 flex-1 sm:flex-initial sm:min-w-[320px]">
+            <button
+              type="button"
+              onClick={() => handleSelectMode('store')}
+              className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                activeMode === 'store'
+                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/20'
+                  : 'bg-slate-800/60 text-slate-400 hover:text-white hover:bg-slate-800'
+              }`}
+            >
+              <UploadCloud className="w-4 h-4" />
+              <span>Store Data</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectMode('access')}
+              className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                activeMode === 'access'
+                  ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg shadow-purple-500/20'
+                  : 'bg-slate-800/60 text-slate-400 hover:text-white hover:bg-slate-800'
+              }`}
+            >
+              <FolderLock className="w-4 h-4" />
+              <span>Access ({records.length})</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 1. CHOOSER SCREEN: Store or Access */}
+      {activeMode === 'choose' && (
+        <div className="space-y-6 py-2 sm:py-4">
+          <div className="text-center">
+            <h2 className="text-xl sm:text-2xl font-bold text-white">What would you like to do?</h2>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1">
+              Choose whether to encrypt and store new files or access your encrypted vault.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4 sm:gap-6 max-w-4xl mx-auto">
+            {/* Store Card */}
+            <button
+              type="button"
+              onClick={() => handleSelectMode('store')}
+              className="group text-left p-6 sm:p-8 rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-blue-500/60 hover:bg-slate-800/60 transition-all duration-300 shadow-xl hover:shadow-blue-900/20 flex flex-col justify-between gap-6"
+            >
+              <div className="space-y-4">
+                <div className="w-14 h-14 rounded-2xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <UploadCloud className="w-7 h-7 text-blue-400" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-white mb-2">Store Data</h3>
+                  <p className="text-sm text-slate-400 leading-relaxed">
+                    Upload any file or snap a photo with your rear or front camera. Encrypted locally before leaving your device.
+                  </p>
+                </div>
               </div>
+              <div className="inline-flex items-center gap-2 text-sm font-semibold text-blue-400 group-hover:translate-x-1 transition-transform">
+                <span>Upload or Capture</span>
+                <span>→</span>
+              </div>
+            </button>
+
+            {/* Access Card */}
+            <button
+              type="button"
+              onClick={() => handleSelectMode('access')}
+              className="group text-left p-6 sm:p-8 rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-purple-500/60 hover:bg-slate-800/60 transition-all duration-300 shadow-xl hover:shadow-purple-900/20 flex flex-col justify-between gap-6"
+            >
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="w-14 h-14 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <FolderLock className="w-7 h-7 text-purple-400" />
+                  </div>
+                  <span className="px-3 py-1 rounded-full text-xs font-mono bg-slate-800 text-slate-300 border border-slate-700">
+                    {records.length} {records.length === 1 ? 'File' : 'Files'}
+                  </span>
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-white mb-2">Access Vault</h3>
+                  <p className="text-sm text-slate-400 leading-relaxed">
+                    View your encrypted files, unlock any item with your Master Password, and hide it again when done.
+                  </p>
+                </div>
+              </div>
+              <div className="inline-flex items-center gap-2 text-sm font-semibold text-purple-400 group-hover:translate-x-1 transition-transform">
+                <span>Open Encrypted Vault</span>
+                <span>→</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 2. STORE DATA VIEW */}
+      {activeMode === 'store' && (
+        <div className="max-w-2xl mx-auto bg-slate-800/50 backdrop-blur-sm border border-slate-700 rounded-2xl p-4 sm:p-8 shadow-2xl space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-lg sm:text-xl font-bold text-white">Encrypt & Store New Data</h2>
+              <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
+                Upload a file or capture an image. You will be asked for your Master Password when encrypting.
+              </p>
+            </div>
+            <span className="text-[11px] font-mono text-slate-400 bg-slate-900/90 px-2.5 py-1 rounded-lg border border-slate-700 shrink-0">
+              Max {MAX_FILE_SIZE_MB}MB
+            </span>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+            <label className={`relative flex-1 cursor-pointer bg-slate-900 border-2 border-dashed rounded-xl min-h-[12rem] sm:h-48 transition-all group overflow-hidden
+                ${file ? 'border-blue-500 bg-slate-900/90' : 'border-slate-600 hover:border-slate-500 hover:bg-slate-800/60'}`}>
+              <input
+                type="file"
+                className="hidden"
+                accept="*/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,.gif,.webp,.svg,.zip"
+                onChange={(e) => handleFileSelect(e.target.files?.[0] || null)}
+              />
+
+              {file ? (
+                (() => {
+                  const category = getFileCategory(file.type, file.name);
+                  const details = getCategoryDetails(category);
+                  const IconComp = details.icon;
+
+                  return (
+                    <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center p-3 bg-slate-900/95">
+                      {category === 'image' && previewUrl ? (
+                        <img src={previewUrl} alt="Preview" className="w-full h-24 object-contain mb-1 rounded" />
+                      ) : (
+                        <div className={`p-3 rounded-xl ${details.bgColor} border ${details.borderColor} mb-2 shadow-lg`}>
+                          <IconComp className={`w-8 h-8 ${details.color}`} />
+                        </div>
+                      )}
+                      <p className="text-xs font-semibold text-white truncate max-w-[220px] text-center" title={file.name}>
+                        {file.name}
+                      </p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${details.badgeColor}`}>
+                          {details.label}
+                        </span>
+                        <span className="text-[10px] font-mono text-slate-400">
+                          {formatFileSize(file.size)}
+                        </span>
+                      </div>
+
+                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
+                        <span className="text-white text-xs font-medium bg-black/60 px-3 py-1 rounded-full border border-white/20">
+                          Change File
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={clearFile}
+                        className="absolute top-2 right-2 p-1.5 bg-red-500/80 hover:bg-red-600 text-white rounded-full transition-colors z-20 shadow-md"
+                        title="Remove file"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })()
+              ) : (
+                <div className="flex flex-col items-center justify-center h-full min-h-[12rem] p-4 space-y-2.5">
+                  <div className="p-3 bg-slate-800 rounded-full group-hover:bg-slate-700 transition-colors">
+                    <Upload className="w-6 h-6 text-slate-400 group-hover:text-blue-400" />
+                  </div>
+                  <div className="text-center">
+                    <span className="text-sm font-semibold text-slate-300 group-hover:text-white block">
+                      Tap or Drop any file
+                    </span>
+                    <span className="text-[11px] text-slate-500 mt-1 block">
+                      Images, PDF, PPT, DOC, XLS, ZIP, etc.
+                    </span>
+                  </div>
+                </div>
+              )}
+            </label>
+
+            {/* Camera Button */}
+            <button
+              type="button"
+              onClick={() => startCamera('environment')}
+              className="w-full sm:w-32 py-4 sm:py-0 bg-slate-800 border-2 border-slate-700 border-dashed rounded-xl hover:border-blue-500 hover:bg-slate-700 transition-all flex sm:flex-col items-center justify-center gap-3 sm:gap-2 group shrink-0"
+              title="Capture photo using rear or front camera"
+            >
+              <div className="p-2.5 bg-slate-700 rounded-full group-hover:bg-slate-600 transition-colors">
+                <Camera className="w-5 h-5 text-slate-300 group-hover:text-blue-400" />
+              </div>
+              <div className="text-left sm:text-center">
+                <span className="text-xs font-semibold text-slate-200 block">Camera</span>
+                <span className="text-[10px] text-slate-400 block">Rear / Front</span>
+              </div>
+            </button>
+          </div>
+
+          {fileError && (
+            <div className="p-3 bg-red-900/30 border border-red-800/60 rounded-xl text-red-300 text-xs flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+              <span>{fileError}</span>
+            </div>
+          )}
+
+          {rememberSessionPw && sessionPassword && (
+            <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-xs text-emerald-200">
+              <span>Master Password remembered for this session.</span>
+              <button
+                type="button"
+                onClick={() => handleRememberCheckboxChange(false)}
+                className="text-emerald-300 hover:text-white underline underline-offset-2 font-medium"
+              >
+                Forget
+              </button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={handleClickEncryptAndMint}
+            disabled={!file || uploadStatus !== VaultState.IDLE}
+            className={`w-full py-4 rounded-xl font-bold shadow-xl flex items-center justify-center space-x-2 transition-all transform active:scale-95
+              ${!file
+                ? 'bg-slate-700 text-slate-500 cursor-not-allowed opacity-50'
+                : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-500/20'}`}
+          >
+            {uploadStatus === VaultState.ENCRYPTING ? (
+              <><RefreshCw className="w-5 h-5 animate-spin" /><span>Deriving Key & Encrypting...</span></>
+            ) : uploadStatus === VaultState.UPLOADING ? (
+              <><RefreshCw className="w-5 h-5 animate-spin" /><span>Minting to Polygon Blockchain...</span></>
+            ) : (
+              <><Lock className="w-5 h-5" /><span>Encrypt & Mint</span></>
+            )}
+          </button>
+
+          {uploadStatus === VaultState.SUCCESS && (
+            <div className="p-3 bg-green-900/30 border border-green-800 rounded-xl text-green-400 text-sm text-center">
+              Encryption Successful. IPFS CID generated.
+            </div>
+          )}
+          {uploadStatus === VaultState.ERROR && (
+            <div className="p-3 bg-red-900/30 border border-red-800 rounded-xl text-red-400 text-sm text-center flex items-center justify-center gap-2">
+              <AlertTriangle className="w-4 h-4" /> {mainErrorMsg}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 3. ACCESS VAULT VIEW */}
+      {activeMode === 'access' && (
+        <div className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-800 pb-4">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
+              <h2 className="text-lg sm:text-xl font-semibold text-white">Your Encrypted Vault</h2>
+              <button
+                type="button"
+                onClick={() => loadRecords(true)}
+                className="p-2 bg-slate-800 hover:bg-slate-700 rounded-full text-blue-400 transition-colors"
+                title="Sync from Blockchain"
+              >
+                <RefreshCw className="w-4 h-4" />
+              </button>
+              {decryptedFiles.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleHideAllFiles}
+                  className="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition-colors"
+                >
+                  <EyeOff className="w-3.5 h-3.5" />
+                  <span>Hide All ({decryptedFiles.length})</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              {rememberSessionPw && sessionPassword && (
+                <button
+                  type="button"
+                  onClick={() => handleRememberCheckboxChange(false)}
+                  className="text-xs text-emerald-400 hover:text-emerald-300 underline underline-offset-4"
+                >
+                  Session Password Active (Forget)
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirm("Are you sure? This will remove all items from your local view for this user.\n\n(Cloud-pinned data can be re-synced)")) {
+                    if (userKey) clearVault(userKey);
+                    setDecryptedFiles([]);
+                    setViewingFileId(null);
+                    setRecords([]);
+                    toast.info('Local vault view cleared.', 'Local Storage Cleared');
+                  }
+                }}
+                className="text-xs text-red-500 hover:text-red-400 underline underline-offset-4 flex items-center transition-colors"
+              >
+                <RefreshCw className="w-3 h-3 mr-1" /> Delete Local Storage
+              </button>
+            </div>
+          </div>
+
+          {records.length === 0 ? (
+            <div className="text-center py-16 border-2 border-dashed border-slate-800 rounded-2xl bg-slate-900/50 space-y-4">
+              <ShieldCheck className="w-12 h-12 text-slate-700 mx-auto" />
+              <div>
+                <p className="text-slate-400 font-medium">Your vault is empty.</p>
+                <p className="text-slate-600 text-sm mt-1">Store your first file or camera photo to see it here.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleSelectMode('store')}
+                className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold transition-colors"
+              >
+                Store Data Now
+              </button>
+            </div>
+          ) : (
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+              {records.map(record => {
+                const isDecrypted = decryptedFiles.find(d => d.id === record.id);
+                const isDecrypting = decryptingId === record.id;
+                const error = decryptionErrors[record.id];
+                const isCloudOnly = !record.encryptedData;
+
+                const resolvedFileName = isDecrypted?.fileName || record.metadata?.fileName;
+                const resolvedMime = isDecrypted?.mimeType || record.metadata?.mimeType;
+                const resolvedSize = isDecrypted?.fileSize || record.metadata?.fileSize;
+                const category = getFileCategory(resolvedMime, resolvedFileName);
+                const details = getCategoryDetails(category);
+                const CategoryIcon = details.icon;
+
+                return (
+                  <div
+                    key={record.id}
+                    className={`group bg-slate-800/80 border border-slate-700 rounded-2xl overflow-hidden hover:border-blue-500/40 transition-all hover:shadow-xl hover:shadow-blue-900/10 flex flex-col ${isCloudOnly ? 'opacity-70' : ''}`}
+                  >
+                    {/* Visual Representation */}
+                    <div
+                      onClick={() => handleSelectRecordToView(record)}
+                      className="h-52 bg-slate-900 flex items-center justify-center relative overflow-hidden shrink-0 cursor-pointer"
+                    >
+                      {isDecrypted ? (
+                        category === 'image' ? (
+                          <div className="w-full h-full relative group/img">
+                            <img src={isDecrypted.dataUrl} className="w-full h-full object-contain bg-slate-950 p-2" alt={resolvedFileName || "Decrypted"} />
+                            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
+                              <span className="px-3 py-1.5 bg-slate-900/90 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 border border-white/15">
+                                <Maximize2 className="w-3.5 h-3.5" /> View Fullscreen
+                              </span>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className={`w-full h-full flex flex-col items-center justify-center p-6 ${details.bgColor} relative`}>
+                            <div className={`p-4 rounded-2xl bg-slate-900/80 border ${details.borderColor} shadow-2xl mb-3`}>
+                              <CategoryIcon className={`w-12 h-12 ${details.color}`} />
+                            </div>
+                            <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded border ${details.badgeColor} mb-2`}>
+                              {details.label}
+                            </span>
+                            <p className="text-sm font-semibold text-white truncate max-w-[200px] text-center" title={resolvedFileName}>
+                              {resolvedFileName || 'Decrypted Document'}
+                            </p>
+                          </div>
+                        )
+                      ) : (
+                        <>
+                          <div className="absolute inset-0 opacity-10 bg-[url('https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&q=80')] bg-cover"></div>
+                          <div className="flex flex-col items-center text-slate-600 z-10">
+                            {isDecrypting ? (
+                              <div className="flex flex-col items-center">
+                                <RefreshCw className="w-10 h-10 text-blue-500 animate-spin mb-3" />
+                                <span className="text-xs text-blue-400 font-mono">Decrypting...</span>
+                              </div>
+                            ) : (
+                              <>
+                                <div className="p-3 bg-slate-800 rounded-full mb-3 border border-slate-700 shadow-xl group-hover:scale-110 transition-transform">
+                                  <Lock className="w-8 h-8 text-blue-500" />
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-slate-400">Encrypted</span>
+                                  {record.metadata?.mimeType && (
+                                    <span className={`text-[9px] font-mono uppercase px-1.5 py-0.5 rounded border ${details.badgeColor}`}>
+                                      {category}
+                                    </span>
+                                  )}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        </>
+                      )}
+
+                      {/* Status Badge & Delete Control */}
+                      <div className="absolute top-3 right-3 flex items-center gap-1.5 z-20">
+                        <div className="px-2 py-1 bg-black/60 backdrop-blur-md rounded border border-white/10 text-[10px] text-slate-300 font-mono">
+                          {record.timestamp ? new Date(record.timestamp).toLocaleDateString() : 'Unknown Date'}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteRecord(record.id);
+                          }}
+                          className="p-1 bg-black/60 hover:bg-red-600/90 text-slate-400 hover:text-white rounded border border-white/10 backdrop-blur-md transition-colors shadow"
+                          title="Delete file from private vault"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      {resolvedSize && (
+                        <div className="absolute top-3 left-3 px-2 py-0.5 bg-slate-900/80 backdrop-blur-md rounded border border-white/10 text-[10px] text-slate-300 font-mono">
+                          {formatFileSize(resolvedSize)}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Info */}
+                    <div className="p-4 sm:p-5 flex flex-col flex-1">
+                      <div className="space-y-2.5 mb-4 flex-1">
+                        {resolvedFileName && (
+                          <div>
+                            <p className="text-[10px] uppercase text-slate-500 font-bold tracking-wider">File Name</p>
+                            <p className="text-xs font-semibold text-white truncate opacity-90 mt-0.5" title={resolvedFileName}>
+                              {resolvedFileName}
+                            </p>
+                          </div>
+                        )}
+                        <div>
+                          <p className="text-[10px] uppercase text-slate-500 font-bold tracking-wider">Blockchain Ref (IPFS CID)</p>
+                          <p className="text-xs font-mono text-slate-300 truncate opacity-80 mt-0.5" title={record.ipfsCid}>{record.ipfsCid}</p>
+                        </div>
+
+                        {error && (
+                          <div className="p-2 bg-red-900/20 border border-red-900/50 rounded text-red-400 text-xs flex items-center">
+                            <AlertTriangle className="w-3 h-3 mr-2 shrink-0" />
+                            {error}
+                          </div>
+                        )}
+                      </div>
+
+                      {!isDecrypted ? (
+                        <button
+                          type="button"
+                          onClick={() => handleSelectRecordToView(record)}
+                          disabled={isDecrypting}
+                          className={`w-full py-2.5 text-sm font-medium rounded-xl transition-all flex items-center justify-center space-x-2
+                            ${isDecrypting
+                              ? 'bg-slate-800 text-slate-500 cursor-wait'
+                              : 'bg-slate-700 hover:bg-blue-600 text-white hover:shadow-lg hover:shadow-blue-500/20'}`}
+                        >
+                          {isDecrypting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
+                          <span>{isDecrypting ? 'Decrypting...' : 'View / Decrypt'}</span>
+                        </button>
+                      ) : (
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setViewingFileId(record.id)}
+                            className="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-all"
+                          >
+                            <Maximize2 className="w-3.5 h-3.5" />
+                            <span>View</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleHideDecryptedFile(record.id)}
+                            className="flex-1 py-2 bg-slate-700 hover:bg-amber-600/80 text-slate-200 hover:text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1.5 transition-all"
+                          >
+                            <EyeOff className="w-3.5 h-3.5" />
+                            <span>Hide</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* MODAL 1: First-Time Create Master Password (closable, blocks store/access until created) */}
+      {showCreateMasterModal && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden animate-viewer-in">
+            <div className="p-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-blue-500/15 border border-blue-500/30">
+                  <KeyRound className="w-5 h-5 text-blue-400" />
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-white">Create Master Password</h3>
+                  <p className="text-xs text-slate-400">One-time setup for your new vault</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCreateMasterModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateMasterPassword} className="p-5 space-y-4">
+              <div className="p-3.5 rounded-xl bg-amber-950/30 border border-amber-500/30 flex items-start gap-2.5">
+                <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <p className="text-xs text-amber-200/90 leading-relaxed">
+                  <strong>No Password Recovery:</strong> We never store your Master Password and cannot access your files. If you forget it, there is <strong>no way to retrieve or access your data</strong>.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex justify-between items-baseline">
+                  <label className="text-xs font-medium text-slate-300">Master Password</label>
+                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${newPwStrength.color} text-black font-bold`}>
+                    {newPwStrength.label || 'REQUIRED'}
+                  </span>
+                </div>
+                <div className="relative">
+                  <input
+                    type={showNewMasterPw ? 'text' : 'password'}
+                    required
+                    value={newMasterPw}
+                    onChange={(e) => setNewMasterPw(e.target.value)}
+                    placeholder="Enter strong Master Password..."
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl py-2.5 pl-10 pr-10 text-sm text-white outline-none focus:border-blue-500 font-mono"
+                  />
+                  <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewMasterPw(p => !p)}
+                    className="absolute right-3 top-3 text-slate-500 hover:text-slate-300"
+                  >
+                    {showNewMasterPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                  <div className={`h-full transition-all duration-300 ${newPwStrength.color}`} style={{ width: `${newPwStrength.score}%` }} />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-300">Confirm Master Password</label>
+                <div className="relative">
+                  <input
+                    type={showNewMasterPw ? 'text' : 'password'}
+                    required
+                    value={confirmNewMasterPw}
+                    onChange={(e) => setConfirmNewMasterPw(e.target.value)}
+                    placeholder="Re-enter Master Password..."
+                    className="w-full bg-slate-950 border border-slate-700 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white outline-none focus:border-blue-500 font-mono"
+                  />
+                  <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2.5 cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={createPwAck}
+                  onChange={(e) => setCreatePwAck(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-950 text-blue-500 focus:ring-blue-500 shrink-0"
+                />
+                <span className="text-xs text-slate-300 leading-snug">
+                  I understand that only I can access my data, and if I forget my Master Password, there is no way to recover my files.
+                </span>
+              </label>
+
+              <label className="flex items-center gap-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={rememberOnCreate}
+                  onChange={(e) => setRememberOnCreate(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-600 bg-slate-950 text-blue-500 focus:ring-blue-500 shrink-0"
+                />
+                <span className="text-xs text-slate-400">Remember Master Password for this session</span>
+              </label>
+
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateMasterModal(false)}
+                  className="px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-800 transition-colors"
+                >
+                  Later
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg"
+                >
+                  Save Master Password
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: On-Demand Master Password Prompt (Encrypt or Decrypt) */}
+      {pendingAction && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden animate-viewer-in">
+            <div className="p-5 border-b border-slate-800 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-blue-500/15 border border-blue-500/30">
+                  <Lock className="w-5 h-5 text-blue-400" />
+                </div>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-white">Enter Master Password</h3>
+                  <p className="text-xs text-slate-400">
+                    {pendingAction.type === 'encrypt'
+                      ? 'Required to encrypt and upload your file'
+                      : 'Required to decrypt and view this file'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingAction(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitPasswordPrompt} className="p-5 space-y-4">
+              {promptError && (
+                <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{promptError}</span>
+                </div>
+              )}
 
               <div className="relative">
                 <input
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter strong passphrase..."
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg py-3 px-4 pl-10 pr-12 text-white text-sm sm:text-base focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all font-mono"
+                  type={showPromptPassword ? 'text' : 'password'}
+                  autoFocus
+                  required
+                  value={promptPassword}
+                  onChange={(e) => setPromptPassword(e.target.value)}
+                  placeholder="Enter your Master Password..."
+                  className="w-full bg-slate-950 border border-slate-700 rounded-xl py-3 pl-10 pr-10 text-sm text-white outline-none focus:border-blue-500 font-mono"
                 />
                 <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3.5" />
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-3.5 text-slate-500 hover:text-slate-300 focus:outline-none"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPromptPassword(p => !p)}
+                  className="absolute right-3 top-3.5 text-slate-500 hover:text-slate-300"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPromptPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
 
-              <div className="h-1.5 w-full bg-slate-700 rounded-full mt-2 overflow-hidden">
-                <div
-                  className={`h-full transition-all duration-500 ${pwStrength.color}`}
-                  style={{ width: `${pwStrength.score}%` }}
+              <label className="flex items-start gap-2.5 cursor-pointer p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+                <input
+                  type="checkbox"
+                  checked={rememberSessionPw}
+                  onChange={(e) => handleRememberCheckboxChange(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-950 text-blue-500 focus:ring-blue-500 shrink-0"
                 />
-              </div>
+                <div className="text-xs">
+                  <span className="text-slate-200 font-medium block">Remember Master Password for this session</span>
+                  <span className="text-slate-500">Cleared automatically when you log out.</span>
+                </div>
+              </label>
 
-              <div className="mt-3 flex items-start space-x-2.5 p-3 bg-amber-950/25 border border-amber-500/30 rounded-xl">
-                <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <p className="text-xs text-amber-200/90 leading-relaxed">
-                  <strong>No Password Recovery:</strong> We never store your Master Password and <strong>cannot access your uploaded data</strong>. If you forget this password, there is <strong>no way to retrieve or access your files</strong>.
-                </p>
-              </div>
-            </div>
-
-            {/* File Selection */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-sm font-medium text-slate-300">Secure Upload (Any Format)</label>
-                <span className="text-[11px] font-mono text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700">
-                  Limit: {MAX_FILE_SIZE_MB}MB
-                </span>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
-                <label className={`relative flex-1 cursor-pointer bg-slate-900 border-2 border-dashed rounded-lg min-h-[11rem] sm:h-44 transition-all group overflow-hidden
-                    ${file ? 'border-blue-500 bg-slate-900/90' : 'border-slate-600 hover:border-slate-500 hover:bg-slate-800/60'}`}>
-                  <input 
-                    type="file" 
-                    className="hidden" 
-                    accept="*/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv,.png,.jpg,.jpeg,.gif,.webp,.svg,.zip" 
-                    onChange={(e) => handleFileSelect(e.target.files?.[0] || null)} 
-                  />
-
-                  {file ? (
-                    (() => {
-                      const category = getFileCategory(file.type, file.name);
-                      const details = getCategoryDetails(category);
-                      const IconComp = details.icon;
-
-                      return (
-                        <div className="absolute inset-0 w-full h-full flex flex-col items-center justify-center p-3 bg-slate-900/95">
-                          {category === 'image' && previewUrl ? (
-                            <img src={previewUrl} alt="Preview" className="w-full h-24 object-contain mb-1 rounded" />
-                          ) : (
-                            <div className={`p-3 rounded-xl ${details.bgColor} border ${details.borderColor} mb-2 shadow-lg`}>
-                              <IconComp className={`w-8 h-8 ${details.color}`} />
-                            </div>
-                          )}
-                          <p className="text-xs font-semibold text-white truncate max-w-[220px] text-center" title={file.name}>
-                            {file.name}
-                          </p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${details.badgeColor}`}>
-                              {details.label}
-                            </span>
-                            <span className="text-[10px] font-mono text-slate-400">
-                              {formatFileSize(file.size)}
-                            </span>
-                          </div>
-                          
-                          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-                            <span className="text-white text-xs font-medium bg-black/60 px-3 py-1 rounded-full border border-white/20">
-                              Change File
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={clearFile}
-                            className="absolute top-2 right-2 p-1.5 bg-red-500/80 hover:bg-red-600 text-white rounded-full transition-colors z-20 shadow-md"
-                            title="Remove file"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      );
-                    })()
-                  ) : (
-                    <div className="flex flex-col items-center justify-center h-full min-h-[11rem] p-4 space-y-2.5">
-                      <div className="p-3 bg-slate-800 rounded-full group-hover:bg-slate-700 transition-colors">
-                        <Upload className="w-6 h-6 text-slate-400 group-hover:text-blue-400" />
-                      </div>
-                      <div className="text-center">
-                        <span className="text-sm font-semibold text-slate-300 group-hover:text-white block">
-                          Tap or Drop any file
-                        </span>
-                        <span className="text-[11px] text-slate-500 mt-1 block">
-                          PDF, PPT, DOC, XLS, Images, etc. (Up to {MAX_FILE_SIZE_MB}MB)
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </label>
-
-                {/* Camera Button */}
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-1">
                 <button
                   type="button"
-                  onClick={() => startCamera('environment')}
-                  className="w-full sm:w-28 py-3.5 sm:py-0 bg-slate-800 border-2 border-slate-700 border-dashed rounded-lg hover:border-blue-500 hover:bg-slate-700 transition-all flex sm:flex-col items-center justify-center gap-2.5 sm:gap-2 group shrink-0"
-                  title="Capture photo using rear or front camera"
+                  onClick={() => setPendingAction(null)}
+                  className="px-4 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-slate-800 transition-colors"
                 >
-                  <div className="p-2 sm:p-2.5 bg-slate-700 rounded-full group-hover:bg-slate-600 transition-colors">
-                    <Camera className="w-5 h-5 text-slate-300 group-hover:text-blue-400" />
-                  </div>
-                  <div className="text-left sm:text-center">
-                    <span className="text-xs font-semibold text-slate-200 block">Camera</span>
-                    <span className="text-[10px] text-slate-400 block">Rear / Front</span>
-                  </div>
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg"
+                >
+                  {pendingAction.type === 'encrypt' ? 'Encrypt & Mint' : 'Unlock & View'}
                 </button>
               </div>
-
-              {fileError && (
-                <div className="mt-2.5 p-2.5 bg-red-900/30 border border-red-800/60 rounded-lg text-red-300 text-xs flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-                  <span>{fileError}</span>
-                </div>
-              )}
-            </div>
-
-            <button
-              onClick={handleEncryptAndUpload}
-              disabled={!file || !password || uploadStatus !== VaultState.IDLE}
-              className={`w-full py-4 rounded-lg font-bold shadow-xl flex items-center justify-center space-x-2 transition-all transform active:scale-95
-                ${!file || !password
-                  ? 'bg-slate-700 text-slate-500 cursor-not-allowed opacity-50'
-                  : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-blue-500/20'}`}
-            >
-              {uploadStatus === VaultState.ENCRYPTING ? (
-                <><RefreshCw className="w-5 h-5 animate-spin" /><span>Deriving Key & Encrypting...</span></>
-              ) : uploadStatus === VaultState.UPLOADING ? (
-                <><RefreshCw className="w-5 h-5 animate-spin" /><span>Minting to Polygon Blockchain...</span></>
-              ) : (
-                <><Lock className="w-5 h-5" /><span>Encrypt & Mint</span></>
-              )}
-            </button>
-
-            {uploadStatus === VaultState.SUCCESS && (
-              <div className="p-3 bg-green-900/30 border border-green-800 rounded text-green-400 text-sm text-center">
-                Encryption Successful. IPFS CID generated.
-              </div>
-            )}
-            {uploadStatus === VaultState.ERROR && (
-              <div className="p-3 bg-red-900/30 border border-red-800 rounded text-red-400 text-sm text-center flex items-center justify-center gap-2">
-                <AlertTriangle className="w-4 h-4" /> {mainErrorMsg}
-              </div>
-            )}
+            </form>
           </div>
-
-          {/* Right: Security Diagram / Info */}
-          {/* Right: Security Diagram / Info */}
-          <div className="bg-slate-950 p-4 md:p-8 flex flex-col justify-center border-l border-slate-800">
-            <div className="flex justify-center transform scale-90 md:scale-100">
-              <DatabaseWithRestApi
-                className=""
-                lightColor="#a855f7"
-                title="ACTIVE SESSION"
-                buttonTexts={{ first: "Validating", second: "Encrypted" }}
-                circleText="SECURE"
-              />
-            </div>
-          </div>
-
         </div>
-      </div>
+      )}
 
-      {/* Gallery Section */}
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-800 pb-4">
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
-            <h2 className="text-lg sm:text-xl font-semibold text-white">Your Encrypted Vault</h2>
-            <button
-              onClick={() => loadRecords(true)}
-              className="p-2 bg-slate-800 hover:bg-slate-700 rounded-full text-blue-400 transition-colors"
-              title="Sync from Blockchain"
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
-            <button
-              onClick={handleMyDataFilter}
-              disabled={!password || isFilteringMyData || records.length === 0}
-              className={`px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg flex items-center transition-all ${
-                !password || isFilteringMyData || records.length === 0
-                  ? 'bg-slate-800 text-slate-500 cursor-not-allowed opacity-50'
-                  : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20'
-              }`}
-            >
-              {isFilteringMyData ? (
-                <><RefreshCw className="w-4 h-4 animate-spin mr-1.5" /><span>Filtering...</span></>
-              ) : (
-                <><ShieldCheck className="w-4 h-4 mr-1.5" /><span>My Data</span></>
-              )}
-            </button>
-          </div>
-          <button
-            onClick={() => {
-              if (confirm("Are you sure? This will remove all items from your local view for this user.\n\n(Cloud-pinned data can be re-synced)")) {
-                if (userKey) clearVault(userKey);
-                setDecryptedFiles([]);
-                setRecords([]);
-                toast.info('Local vault view cleared.', 'Local Storage Cleared');
-              }
-            }}
-            className="text-xs text-red-500 hover:text-red-400 underline underline-offset-4 flex items-center transition-colors"
+      {/* MODAL 3: Animated Big Viewer Modal (Single Selected File + Hide Option) */}
+      {viewingDecrypted && viewingRecord && (
+        <div
+          onClick={() => setViewingFileId(null)}
+          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-viewer-in"
           >
-            <RefreshCw className="w-3 h-3 mr-1" /> Delete Local Storage
-          </button>
-        </div>
+            {/* Viewer Header */}
+            <div className="p-3.5 sm:p-4 border-b border-slate-800 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold text-white truncate" title={viewingDecrypted.fileName}>
+                  {viewingDecrypted.fileName}
+                </h3>
+                <p className="text-[11px] font-mono text-slate-400">
+                  {viewingDetails.label} {viewingDecrypted.fileSize ? `• ${formatFileSize(viewingDecrypted.fileSize)}` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewingFileId(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0"
+                aria-label="Close viewer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-        {records.length === 0 ? (
-          <div className="text-center py-16 border-2 border-dashed border-slate-800 rounded-xl bg-slate-900/50">
-            <ShieldCheck className="w-12 h-12 text-slate-700 mx-auto mb-4" />
-            <p className="text-slate-500 font-medium">Vault is empty.</p>
-            <p className="text-slate-600 text-sm mt-1">Upload any file (PDF, PPT, DOC, XLS, images, etc.) to start securing your data.</p>
-          </div>
-        ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {records.map(record => {
-              const isDecrypted = decryptedFiles.find(d => d.id === record.id);
-              const isDecrypting = decryptingId === record.id;
-              const error = decryptionErrors[record.id];
-              const isCloudOnly = !record.encryptedData;
-
-              // Determine file details & category
-              const resolvedFileName = isDecrypted?.fileName || record.metadata?.fileName;
-              const resolvedMime = isDecrypted?.mimeType || record.metadata?.mimeType;
-              const resolvedSize = isDecrypted?.fileSize || record.metadata?.fileSize;
-              const category = getFileCategory(resolvedMime, resolvedFileName);
-              const details = getCategoryDetails(category);
-              const CategoryIcon = details.icon;
-
-              return (
-                <div key={record.id} className={`group bg-slate-800 border border-slate-700 rounded-xl overflow-hidden hover:border-blue-500/30 transition-all hover:shadow-xl hover:shadow-blue-900/10 flex flex-col ${isCloudOnly ? 'opacity-60 grayscale' : ''}`}>
-                  {/* Visual Representation */}
-                  <div className="h-56 bg-slate-900 flex items-center justify-center relative overflow-hidden shrink-0">
-                    {isDecrypted ? (
-                      category === 'image' ? (
-                        <div className="w-full h-full relative group/img">
-                          <img src={isDecrypted.dataUrl} className="w-full h-full object-contain bg-slate-950 p-2" alt={resolvedFileName || "Decrypted"} />
-                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                            <a
-                              href={isDecrypted.dataUrl}
-                              download={resolvedFileName || `decrypted_image_${record.id.slice(0, 6)}.png`}
-                              className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-lg"
-                            >
-                              <Download className="w-3.5 h-3.5" /> Download
-                            </a>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className={`w-full h-full flex flex-col items-center justify-center p-6 ${details.bgColor} relative`}>
-                          <div className={`p-4 rounded-2xl bg-slate-900/80 border ${details.borderColor} shadow-2xl mb-3`}>
-                            <CategoryIcon className={`w-12 h-12 ${details.color}`} />
-                          </div>
-                          <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded border ${details.badgeColor} mb-2`}>
-                            {details.label}
-                          </span>
-                          <p className="text-sm font-semibold text-white truncate max-w-[200px] text-center" title={resolvedFileName}>
-                            {resolvedFileName || 'Decrypted Document'}
-                          </p>
-                          {resolvedSize && (
-                            <span className="text-[11px] font-mono text-slate-400 mt-1">
-                              {formatFileSize(resolvedSize)}
-                            </span>
-                          )}
-                        </div>
-                      )
-                    ) : (
-                      <>
-                        {/* Matrix-like animation background */}
-                        <div className="absolute inset-0 opacity-10 bg-[url('https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&q=80')] bg-cover"></div>
-                        <div className="flex flex-col items-center text-slate-600 z-10">
-                          {isDecrypting ? (
-                            <div className="flex flex-col items-center">
-                              <RefreshCw className="w-10 h-10 text-blue-500 animate-spin mb-3" />
-                              <span className="text-xs text-blue-400 font-mono">Decrypting Zero-Knowledge Blob...</span>
-                            </div>
-                          ) : (
-                            <>
-                              <div className="p-3 bg-slate-800 rounded-full mb-3 border border-slate-700 shadow-xl">
-                                <Lock className="w-8 h-8 text-blue-500" />
-                              </div>
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-slate-400">Encrypted</span>
-                                {record.metadata?.mimeType && (
-                                  <span className={`text-[9px] font-mono uppercase px-1.5 py-0.5 rounded border ${details.badgeColor}`}>
-                                    {category}
-                                  </span>
-                                )}
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      </>
-                    )}
-
-                    {/* Status Badge & Delete Control */}
-                    <div className="absolute top-3 right-3 flex items-center gap-1.5 z-20">
-                      <div className="px-2 py-1 bg-black/60 backdrop-blur-md rounded border border-white/10 text-[10px] text-slate-300 font-mono">
-                        {record.timestamp ? new Date(record.timestamp).toLocaleDateString() : 'Unknown Date'}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteRecord(record.id);
-                        }}
-                        className="p-1 bg-black/60 hover:bg-red-600/90 text-slate-400 hover:text-white rounded border border-white/10 backdrop-blur-md transition-colors shadow"
-                        title="Delete file from private vault"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-
-                    {/* File Size Badge if known */}
-                    {resolvedSize && (
-                      <div className="absolute top-3 left-3 px-2 py-0.5 bg-slate-900/80 backdrop-blur-md rounded border border-white/10 text-[10px] text-slate-300 font-mono">
-                        {formatFileSize(resolvedSize)}
-                      </div>
-                    )}
+            {/* Viewer Content */}
+            <div className="flex-1 bg-slate-950 flex items-center justify-center p-3 sm:p-6 overflow-auto min-h-[260px]">
+              {viewingCategory === 'image' ? (
+                <img
+                  src={viewingDecrypted.dataUrl}
+                  alt={viewingDecrypted.fileName}
+                  className="max-w-full max-h-[65vh] object-contain rounded-lg shadow-2xl"
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center text-center space-y-4 py-8">
+                  <div className={`p-6 rounded-3xl ${viewingDetails.bgColor} border ${viewingDetails.borderColor} shadow-2xl`}>
+                    <ViewingIcon className={`w-16 h-16 ${viewingDetails.color}`} />
                   </div>
-
-                  {/* Info */}
-                  <div className="p-5 flex flex-col flex-1">
-                    <div className="space-y-3 mb-5 flex-1">
-                      {resolvedFileName && (
-                        <div>
-                          <p className="text-[10px] uppercase text-slate-500 font-bold tracking-wider">File Name</p>
-                          <p className="text-xs font-semibold text-white truncate opacity-90 mt-0.5" title={resolvedFileName}>
-                            {resolvedFileName}
-                          </p>
-                        </div>
-                      )}
-                      <div>
-                        <p className="text-[10px] uppercase text-slate-500 font-bold tracking-wider">Blockchain Ref (IPFS CID)</p>
-                        <p className="text-xs font-mono text-slate-300 truncate opacity-80 mt-1" title={record.ipfsCid}>{record.ipfsCid}</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] uppercase text-slate-500 font-bold tracking-wider">Integrity Hash (SHA-256)</p>
-                        <p className="text-[10px] font-mono text-blue-400 truncate opacity-80 mt-1 bg-blue-900/20 p-1 rounded border border-blue-900/30" title={record.hash}>{record.hash}</p>
-                      </div>
-
-                      {/* Storage Status Indicator */}
-                      <div className="flex items-center space-x-2 mt-2">
-                        {!record.encryptedData ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-purple-900/30 text-purple-400 border border-purple-800">
-                            <svg className="w-3 h-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" /></svg>
-                            Cloud Only (IPFS)
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-900/30 text-emerald-400 border border-emerald-800">
-                            <svg className="w-3 h-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" /></svg>
-                            On Device
-                          </span>
-                        )}
-                      </div>
-
-                      {error && (
-                        <div className="p-2 bg-red-900/20 border border-red-900/50 rounded text-red-400 text-xs flex items-center animate-pulse">
-                          <AlertTriangle className="w-3 h-3 mr-2" />
-                          {error}
-                        </div>
-                      )}
-                    </div>
-
-                    {!isDecrypted ? (
-                      <button
-                        onClick={() => handleDecryptView(record)}
-                        disabled={isDecrypting}
-                        className={`w-full py-2.5 text-sm font-medium rounded transition-all flex items-center justify-center space-x-2 
-                                            ${isDecrypting
-                            ? 'bg-slate-800 text-slate-500 cursor-wait'
-                            : 'bg-slate-700 hover:bg-blue-600 text-white hover:shadow-lg hover:shadow-blue-500/20'}`}
-                      >
-                        {isDecrypting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
-                        <span>{isDecrypting ? 'Verifying Key...' : 'Decrypt Content'}</span>
-                      </button>
-                    ) : (
-                      <div className="space-y-2">
-                        <div className="w-full py-2 bg-green-900/20 border border-green-900/50 text-green-400 text-xs font-medium rounded flex items-center justify-center space-x-2">
-                          <Eye className="w-4 h-4" />
-                          <span>Decrypted & Verified</span>
-                        </div>
-                        <div className="flex gap-2">
-                          {(category === 'pdf' || category === 'image' || category === 'text') && (
-                            <a
-                              href={isDecrypted.dataUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 hover:text-white text-xs font-medium rounded flex items-center justify-center gap-1.5 transition-colors"
-                            >
-                              <ExternalLink className="w-3.5 h-3.5" />
-                              <span>Open</span>
-                            </a>
-                          )}
-                          <a
-                            href={isDecrypted.dataUrl}
-                            download={resolvedFileName || `decrypted_file_${record.id.slice(0, 8)}`}
-                            className="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded flex items-center justify-center gap-1.5 transition-all shadow-md shadow-blue-600/20"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                            <span>Download</span>
-                          </a>
-                        </div>
-                      </div>
-                    )}
+                  <div>
+                    <p className="text-base font-semibold text-white">{viewingDecrypted.fileName}</p>
+                    <p className="text-xs text-slate-400 mt-1">Decrypted and verified in memory.</p>
                   </div>
+                  {(viewingCategory === 'pdf' || viewingCategory === 'text') && (
+                    <a
+                      href={viewingDecrypted.dataUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-2 border border-slate-700"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      <span>Open in New Tab</span>
+                    </a>
+                  )}
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+              )}
+            </div>
 
-      {/* Camera Modal */}
+            {/* Viewer Footer Actions: Hide & Download */}
+            <div className="p-3.5 sm:p-4 border-t border-slate-800 bg-slate-900/95 flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => handleHideDecryptedFile(viewingRecord.id)}
+                className="px-4 py-2.5 rounded-xl bg-amber-950/50 hover:bg-amber-900/70 border border-amber-500/40 text-amber-200 text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors"
+              >
+                <EyeOff className="w-4 h-4" />
+                <span>Hide & Lock</span>
+              </button>
+
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setViewingFileId(null)}
+                  className="px-4 py-2.5 rounded-xl text-xs sm:text-sm text-slate-300 hover:bg-slate-800 transition-colors"
+                >
+                  Close
+                </button>
+                <a
+                  href={viewingDecrypted.dataUrl}
+                  download={viewingDecrypted.fileName}
+                  className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-lg shadow-blue-600/20"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Download</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 4: Camera Modal (Rear default + Front/Rear Switch) */}
       {showCamera && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
           <div className="bg-slate-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl max-w-lg w-full flex flex-col max-h-[92vh]">
@@ -1073,65 +1578,15 @@ export const Vault: React.FC = () => {
         </div>
       )}
 
-      {/* Master Password Irreversibility Confirmation Modal */}
-      {showPasswordWarningModal && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-amber-500/40 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
-            <div className="p-5 border-b border-slate-800 flex items-center gap-3 bg-amber-950/20">
-              <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30">
-                <ShieldAlert className="w-6 h-6 text-amber-400" />
-              </div>
-              <div>
-                <h3 className="text-base sm:text-lg font-bold text-white">Before You Encrypt</h3>
-                <p className="text-xs text-amber-300/80">Read this carefully before using a Master Password</p>
-              </div>
-            </div>
-
-            <div className="p-5 space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
-              <div className="space-y-2.5">
-                <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
-                  <strong className="text-white block mb-1">1. We Cannot Access Your Data</strong>
-                  <span className="text-slate-400">Your file is encrypted locally on your device. Neither SecureVault nor anyone else can view or access your uploaded data.</span>
-                </div>
-                <div className="p-3 rounded-xl bg-red-950/25 border border-red-500/30">
-                  <strong className="text-red-300 block mb-1">2. No Password Recovery</strong>
-                  <span className="text-red-200/80">If you forget this Master Password, there is <strong>NO way to retrieve or access your data</strong>. Write it down or save it in a password manager.</span>
-                </div>
-              </div>
-
-              <label className="flex items-start gap-2.5 cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  checked={pwWarningChecked}
-                  onChange={(e) => setPwWarningChecked(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-950 text-blue-500 focus:ring-blue-500 shrink-0"
-                />
-                <span className="text-xs text-slate-300">
-                  I understand that only I can access my data, and if I forget my Master Password, my files cannot be recovered.
-                </span>
-              </label>
-            </div>
-
-            <div className="p-4 border-t border-slate-800 bg-slate-950/50 flex flex-col-reverse sm:flex-row justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setShowPasswordWarningModal(false)}
-                className="px-4 py-2.5 rounded-lg text-sm text-slate-300 hover:bg-slate-800 transition-colors"
-              >
-                Go Back
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmPasswordWarning}
-                className="px-4 py-2.5 rounded-lg text-sm font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg"
-              >
-                I Understand, Encrypt & Upload
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
+      <style>{`
+        @keyframes viewer-in {
+          from { opacity: 0; transform: scale(0.95) translateY(8px); }
+          to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-viewer-in {
+          animation: viewer-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+      `}</style>
     </div>
   );
 };
