@@ -101,23 +101,31 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     switch (type) {
       case 'success':
         return {
-          container: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-100 shadow-emerald-950/50',
-          icon: <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />,
+          container: 'bg-[#f5f5f5] border-neutral-300 text-[#0a0a0a] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.7)]',
+          bar: 'bg-[#0a0a0a]',
+          closeBtn: 'hover:bg-[#0a0a0a]/10 text-[#0a0a0a]/60 hover:text-[#0a0a0a]',
+          icon: <CheckCircle2 className="w-5 h-5 text-[#0a0a0a] shrink-0 mt-0.5" />,
         };
       case 'error':
         return {
-          container: 'bg-red-950/95 border-red-500/40 text-red-100 shadow-red-950/50',
+          container: 'bg-[#0a0a0a] border-red-500/60 text-[#f5f5f5] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)]',
+          bar: 'bg-red-500',
+          closeBtn: 'hover:bg-white/10 text-white/60 hover:text-white',
           icon: <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />,
         };
       case 'warning':
         return {
-          container: 'bg-amber-950/95 border-amber-500/40 text-amber-100 shadow-amber-950/50',
+          container: 'bg-[#0a0a0a] border-amber-400/60 text-[#f5f5f5] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)]',
+          bar: 'bg-amber-400',
+          closeBtn: 'hover:bg-white/10 text-white/60 hover:text-white',
           icon: <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />,
         };
       default:
         return {
-          container: 'bg-slate-900/95 border-blue-500/40 text-slate-100 shadow-slate-950/50',
-          icon: <Info className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />,
+          container: 'bg-[#0a0a0a] border-[#f5f5f5]/40 text-[#f5f5f5] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)]',
+          bar: 'bg-[#f5f5f5]',
+          closeBtn: 'hover:bg-white/10 text-white/60 hover:text-white',
+          icon: <Info className="w-5 h-5 text-[#f5f5f5] shrink-0 mt-0.5" />,
         };
     }
   };
@@ -137,21 +145,27 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={t.id}
               role="alert"
-              className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border backdrop-blur-xl shadow-2xl transition-all duration-300 animate-toast-in ${style.container}`}
+              className={`pointer-events-auto relative overflow-hidden flex items-start gap-3 p-4 rounded-2xl border backdrop-blur-xl transition-all duration-300 animate-toast-in ${style.container}`}
             >
               {style.icon}
               <div className="flex-1 min-w-0">
-                {t.title && <p className="text-xs font-bold uppercase tracking-wider mb-0.5 opacity-90">{t.title}</p>}
-                <p className="text-sm leading-snug break-words">{t.message}</p>
+                {t.title && <p className="text-[10px] font-bold uppercase tracking-[0.2em] mb-0.5 opacity-75">{t.title}</p>}
+                <p className="text-sm leading-snug break-words font-medium">{t.message}</p>
               </div>
               <button
                 type="button"
                 onClick={() => removeToast(t.id)}
-                className="p-1 rounded-lg hover:bg-white/10 text-white/60 hover:text-white transition-colors shrink-0"
+                className={`p-1 rounded-full transition-colors shrink-0 ${style.closeBtn}`}
                 aria-label="Dismiss notification"
               >
                 <X className="w-4 h-4" />
               </button>
+              {t.duration && t.duration > 0 && (
+                <div
+                  className={`absolute bottom-0 left-0 right-0 h-[2px] origin-left ${style.bar}`}
+                  style={{ animation: `sv-toast-bar ${t.duration}ms linear forwards` }}
+                />
+              )}
             </div>
           );
         })}
