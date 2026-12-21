@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { 
   Lock, Unlock, Upload, Eye, EyeOff, RefreshCw, ShieldCheck, AlertTriangle, X, Camera, 
   ShieldAlert, LogOut, Home, FileText, FileSpreadsheet, FileArchive, FileCode, FileImage, 
-  File as FileIcon, Download, ExternalLink, HardDrive, Trash2, Key, Copy, Check
+  File as FileIcon, Download, ExternalLink, Trash2, Copy, Check, SwitchCamera
 } from 'lucide-react';
 import { 
   encryptFile, decryptFile, calculatePasswordStrength, 
@@ -13,6 +13,7 @@ import DatabaseWithRestApi from './ui/database-with-rest-api';
 import { uploadRecord, fetchRecords, clearVault, hydrateRecordFromIPFS, deleteRecord } from '../services/storageService';
 import { VaultRecord, VaultState, DecryptedFile } from '../types';
 import { useAuth } from '../context/AuthContext';
+import { useToast, getFriendlyErrorMessage } from '../context/ToastContext';
 
 const MAX_FILE_SIZE_MB = 25;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
@@ -96,6 +97,7 @@ export const getCategoryDetails = (category: FileCategory) => {
 
 export const Vault: React.FC = () => {
   const { logout, userKey } = useAuth();
+  const toast = useToast();
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [copiedKey, setCopiedKey] = useState(false);
@@ -105,9 +107,15 @@ export const Vault: React.FC = () => {
 
   // Camera State
   const [showCamera, setShowCamera] = useState(false);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const [isSwitchingCamera, setIsSwitchingCamera] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+
+  // Master Password Acknowledgment Modal State
+  const [showPasswordWarningModal, setShowPasswordWarningModal] = useState(false);
+  const [pwWarningChecked, setPwWarningChecked] = useState(false);
 
   // Global status only for Upload workflow
   const [uploadStatus, setUploadStatus] = useState<VaultState>(VaultState.IDLE);
@@ -138,6 +146,7 @@ export const Vault: React.FC = () => {
     if (userKey) {
       navigator.clipboard.writeText(userKey);
       setCopiedKey(true);
+      toast.success('Isolated User Key copied to clipboard.');
       setTimeout(() => setCopiedKey(false), 2000);
     }
   };
@@ -145,9 +154,10 @@ export const Vault: React.FC = () => {
   const handleLogout = async () => {
     try {
       await logout();
-      // Router will auto-redirect to login
+      toast.success('Logged out securely.');
     } catch (error) {
       console.error("Failed to log out", error);
+      toast.error(getFriendlyErrorMessage(error, 'Failed to log out.'));
     }
   };
 
@@ -174,7 +184,9 @@ export const Vault: React.FC = () => {
     }
 
     if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
-      setFileError(`File size (${formatFileSize(selectedFile.size)}) exceeds the ${MAX_FILE_SIZE_MB}MB limit for zero-knowledge IPFS encryption.`);
+      const errMsg = `File size (${formatFileSize(selectedFile.size)}) exceeds the ${MAX_FILE_SIZE_MB}MB limit for zero-knowledge IPFS encryption.`;
+      setFileError(errMsg);
+      toast.error(errMsg, 'File Too Large');
       setFile(null);
       return;
     }
@@ -182,16 +194,52 @@ export const Vault: React.FC = () => {
     setFile(selectedFile);
   };
 
-  // Camera Logic
-  const startCamera = async () => {
+  // Camera Logic with Rear/Front Camera Support
+  const startCamera = async (requestedMode: 'environment' | 'user' = facingMode) => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast.error('Camera API is not supported in this browser or requires HTTPS.', 'Camera Unavailable');
+      return;
+    }
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      // Stop any active stream before opening a new one
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+      }
+
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: requestedMode } },
+          audio: false
+        });
+      } catch (constraintErr: any) {
+        // Fallback if specific facingMode isn't supported (e.g. desktop webcam)
+        if (constraintErr?.name === 'OverconstrainedError' || constraintErr?.name === 'NotFoundError') {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        } else {
+          throw constraintErr;
+        }
+      }
+
+      setFacingMode(requestedMode);
       setCameraStream(stream);
       setShowCamera(true);
     } catch (err) {
       console.error("Error accessing camera:", err);
-      alert("Could not access camera. Please check permissions.");
+      toast.error(
+        getFriendlyErrorMessage(err, 'Could not access camera. Please check permissions.'),
+        'Camera Error'
+      );
     }
+  };
+
+  const switchCamera = async () => {
+    if (isSwitchingCamera) return;
+    setIsSwitchingCamera(true);
+    const nextMode = facingMode === 'environment' ? 'user' : 'environment';
+    await startCamera(nextMode);
+    setIsSwitchingCamera(false);
   };
 
   const stopCamera = () => {
@@ -221,22 +269,32 @@ export const Vault: React.FC = () => {
 
         canvas.toBlob((blob) => {
           if (blob) {
-            const capturedFile = new File([blob], `camera_capture_${Date.now()}.png`, { type: 'image/png' });
+            const capturedFile = new File([blob], `camera_capture_${Date.now()}.jpg`, { type: 'image/jpeg' });
             handleFileSelect(capturedFile);
             stopCamera();
+            toast.success('Photo captured and ready to encrypt.', 'Photo Captured');
+          } else {
+            toast.error('Failed to capture photo from camera stream.', 'Capture Error');
           }
-        }, 'image/png');
+        }, 'image/jpeg', 0.92);
       }
     }
   };
 
-  const loadRecords = async () => {
+  const loadRecords = async (showSyncToast = false) => {
     if (!userKey) return;
-    const data = await fetchRecords(userKey);
-    setRecords(data);
+    try {
+      const data = await fetchRecords(userKey);
+      setRecords(data);
+      if (showSyncToast) {
+        toast.info(`Synced ${data.length} vault record${data.length === 1 ? '' : 's'}.`, 'Vault Synced');
+      }
+    } catch (err) {
+      toast.error(getFriendlyErrorMessage(err, 'Failed to sync records from blockchain.'), 'Sync Error');
+    }
   };
 
-  const handleEncryptAndUpload = async () => {
+  const executeEncryptAndUpload = async () => {
     if (!file || !password || !userKey) return;
 
     if (pwStrength.score < 30) {
@@ -246,6 +304,7 @@ export const Vault: React.FC = () => {
     }
 
     try {
+      setMainErrorMsg('');
       setUploadStatus(VaultState.ENCRYPTING);
 
       // 1. Client Side Encryption bound to composite (password + userKey)
@@ -260,18 +319,55 @@ export const Vault: React.FC = () => {
       setFile(null);
       setFileError(null);
       await loadRecords();
+      toast.success('File encrypted locally and uploaded to IPFS & Polygon.', 'Upload Complete');
 
       setTimeout(() => setUploadStatus(VaultState.IDLE), 2000);
     } catch (err: any) {
       console.error(err);
+      const errMsg = getFriendlyErrorMessage(err, "Encryption or Upload failed.");
       setUploadStatus(VaultState.ERROR);
-      setMainErrorMsg(err.message || "Encryption or Upload failed.");
+      setMainErrorMsg(errMsg);
+      toast.error(errMsg, 'Upload Failed');
+      setTimeout(() => setUploadStatus(VaultState.IDLE), 3500);
     }
+  };
+
+  const handleEncryptAndUpload = async () => {
+    if (!file) {
+      toast.warning('Please select a file or take a photo first.', 'No File Selected');
+      return;
+    }
+    if (!password) {
+      toast.warning('Please enter your Master Password before encrypting.', 'Master Password Required');
+      return;
+    }
+    if (!userKey) return;
+
+    const ackKey = `sv_pw_ack_${userKey}`;
+    const hasAcknowledged = localStorage.getItem(ackKey) === 'true';
+    if (!hasAcknowledged) {
+      setPwWarningChecked(false);
+      setShowPasswordWarningModal(true);
+      return;
+    }
+
+    await executeEncryptAndUpload();
+  };
+
+  const handleConfirmPasswordWarning = async () => {
+    if (!pwWarningChecked || !userKey) {
+      toast.warning('Please check the confirmation box to proceed.', 'Confirmation Required');
+      return;
+    }
+    localStorage.setItem(`sv_pw_ack_${userKey}`, 'true');
+    setShowPasswordWarningModal(false);
+    await executeEncryptAndUpload();
   };
 
   const handleDecryptView = async (record: VaultRecord) => {
     if (!password || !userKey) {
       setDecryptionErrors(prev => ({ ...prev, [record.id]: "Password required" }));
+      toast.warning('Enter your Master Password above to decrypt this file.', 'Password Required');
       return;
     }
 
@@ -298,6 +394,7 @@ export const Vault: React.FC = () => {
         } catch (ipfsErr) {
           console.error("IPFS Fetch Failed", ipfsErr);
           setDecryptionErrors(prev => ({ ...prev, [record.id]: "IPFS Network Error" }));
+          toast.error('Could not fetch encrypted file from IPFS network.', 'IPFS Error');
           setDecryptingId(null);
           return;
         }
@@ -311,9 +408,12 @@ export const Vault: React.FC = () => {
       const fileSize = metadata.fileSize;
 
       setDecryptedFiles(prev => [...prev, { id: record.id, dataUrl: url, fileName, mimeType, fileSize }]);
+      toast.success(`Decrypted "${fileName}" successfully.`, 'Decrypted');
     } catch (err) {
       console.error(err);
-      setDecryptionErrors(prev => ({ ...prev, [record.id]: "Incorrect password or unauthorized user key" }));
+      const errMsg = "Incorrect password or unauthorized user key";
+      setDecryptionErrors(prev => ({ ...prev, [record.id]: errMsg }));
+      toast.error('Decryption failed. Check that your Master Password is exact.', 'Wrong Password');
     } finally {
       setDecryptingId(null);
     }
@@ -327,8 +427,9 @@ export const Vault: React.FC = () => {
       await deleteRecord(recordId, userKey);
       setRecords(prev => prev.filter(r => r.id !== recordId));
       setDecryptedFiles(prev => prev.filter(d => d.id !== recordId));
+      toast.success('File deleted from your private vault.', 'Deleted');
     } catch (err: any) {
-      alert(err.message || "Failed to delete file.");
+      toast.error(getFriendlyErrorMessage(err, "Failed to delete file."), 'Delete Failed');
     }
   };
 
@@ -340,7 +441,10 @@ export const Vault: React.FC = () => {
   };
 
   const handleMyDataFilter = async () => {
-    if (!password || !userKey) return;
+    if (!password || !userKey) {
+      toast.warning('Enter your Master Password first to filter matching files.', 'Password Required');
+      return;
+    }
 
     setIsFilteringMyData(true);
     setMainErrorMsg('');
@@ -378,52 +482,55 @@ export const Vault: React.FC = () => {
     
     if (newDecryptedFiles.length > 0) {
       setDecryptedFiles(prev => [...prev, ...newDecryptedFiles]);
+      toast.success(`Unlocked ${newDecryptedFiles.length} file${newDecryptedFiles.length === 1 ? '' : 's'} with your password.`, 'My Data');
+    } else {
+      toast.info('No additional files matched the entered Master Password.', 'No Matches');
     }
 
     setIsFilteringMyData(false);
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-4 space-y-8">
+    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 space-y-6 sm:space-y-8">
 
       {/* Header */}
-      <div className="text-center space-y-4 pt-8 relative">
-        <div className="absolute top-4 right-4 flex items-center gap-3">
+      <div className="text-center space-y-4 pt-2 sm:pt-6 relative">
+        <div className="flex items-center justify-end gap-2 sm:gap-3 sm:absolute sm:top-4 sm:right-0">
           <Link
             to="/"
-            className="group flex items-center space-x-2 px-4 py-2 bg-slate-800/60 backdrop-blur-md hover:bg-slate-700/80 hover:text-white text-slate-300 rounded-xl transition-all duration-300 text-sm font-semibold border border-slate-700 hover:border-slate-500 shadow-lg hover:-translate-y-0.5"
+            className="group flex items-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 bg-slate-800/60 backdrop-blur-md hover:bg-slate-700/80 hover:text-white text-slate-300 rounded-xl transition-all duration-300 text-xs sm:text-sm font-semibold border border-slate-700 hover:border-slate-500 shadow-lg hover:-translate-y-0.5"
           >
             <Home className="w-4 h-4 text-slate-400 group-hover:text-blue-400 transition-colors" />
             <span>Home</span>
           </Link>
           <button
             onClick={handleLogout}
-            className="group flex items-center space-x-2 px-4 py-2 bg-red-950/40 backdrop-blur-md hover:bg-red-900/60 hover:text-red-100 text-red-300 rounded-xl transition-all duration-300 text-sm font-semibold border border-red-900/50 hover:border-red-500/50 shadow-lg shadow-red-900/10 hover:shadow-red-900/30 hover:-translate-y-0.5"
+            className="group flex items-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 bg-red-950/40 backdrop-blur-md hover:bg-red-900/60 hover:text-red-100 text-red-300 rounded-xl transition-all duration-300 text-xs sm:text-sm font-semibold border border-red-900/50 hover:border-red-500/50 shadow-lg shadow-red-900/10 hover:shadow-red-900/30 hover:-translate-y-0.5"
           >
             <LogOut className="w-4 h-4 text-red-400 group-hover:text-white transition-colors" />
             <span>Log Out</span>
           </button>
         </div>
 
-        <div className="flex justify-center mb-4">
+        <div className="flex justify-center mb-2 sm:mb-4">
           <div className="relative group">
             <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full blur opacity-25 group-hover:opacity-75 transition duration-1000 group-hover:duration-200"></div>
-            <div className="relative p-4 bg-slate-900 rounded-full border border-slate-700 ring-1 ring-white/10">
-              <ShieldCheck className="w-12 h-12 text-blue-400" />
+            <div className="relative p-3 sm:p-4 bg-slate-900 rounded-full border border-slate-700 ring-1 ring-white/10">
+              <ShieldCheck className="w-9 h-9 sm:w-12 sm:h-12 text-blue-400" />
             </div>
           </div>
         </div>
         <div>
-          <h1 className="text-3xl font-bold text-white tracking-tight">Privacy-Preserving Vault</h1>
-          <p className="text-slate-400 mt-2 max-w-xl mx-auto text-sm">
+          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Privacy-Preserving Vault</h1>
+          <p className="text-slate-400 mt-1.5 sm:mt-2 max-w-xl mx-auto text-xs sm:text-sm">
             End-to-End Encrypted Storage. Zero-Knowledge Architecture.
           </p>
           {userKey && (
-            <div className="flex items-center justify-center gap-2 mt-4">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-slate-700 backdrop-blur shadow-inner">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-xs text-slate-400">Isolated User Key:</span>
-                <span className="text-xs font-mono font-bold text-blue-400 tracking-wider">{userKey}</span>
+            <div className="flex items-center justify-center gap-2 mt-4 px-2">
+              <div className="inline-flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-2xl sm:rounded-full bg-slate-900/90 border border-slate-700 backdrop-blur shadow-inner max-w-full">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                <span className="text-[11px] sm:text-xs text-slate-400">Isolated Key:</span>
+                <span className="text-[11px] sm:text-xs font-mono font-bold text-blue-400 tracking-wider truncate max-w-[130px] sm:max-w-none">{userKey}</span>
                 <button
                   type="button"
                   onClick={copyUserKey}
@@ -446,7 +553,7 @@ export const Vault: React.FC = () => {
         <div className="grid md:grid-cols-2">
 
           {/* Left: Input & Key Gen */}
-          <div className="p-8 space-y-8 border-b md:border-b-0 md:border-r border-slate-700">
+          <div className="p-4 sm:p-6 md:p-8 space-y-6 sm:space-y-8 border-b md:border-b-0 md:border-r border-slate-700">
 
             {/* Password Section */}
             <div>
@@ -463,12 +570,14 @@ export const Vault: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter strong passphrase..."
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg py-3 px-4 pl-10 pr-12 text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all font-mono"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg py-3 px-4 pl-10 pr-12 text-white text-sm sm:text-base focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all font-mono"
                 />
                 <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-3.5" />
                 <button
+                  type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-3.5 text-slate-500 hover:text-slate-300 focus:outline-none"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -481,11 +590,10 @@ export const Vault: React.FC = () => {
                 />
               </div>
 
-              <div className="mt-3 flex items-start space-x-2 p-3 bg-blue-900/10 border border-blue-900/30 rounded-lg">
-                <ShieldAlert className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
-                <p className="text-xs text-blue-300/80 leading-relaxed">
-                  <strong>Zero-Knowledge Warning:</strong> We do not store your password.
-                  If you lose it, your data is mathematically impossible to recover.
+              <div className="mt-3 flex items-start space-x-2.5 p-3 bg-amber-950/25 border border-amber-500/30 rounded-xl">
+                <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <p className="text-xs text-amber-200/90 leading-relaxed">
+                  <strong>No Password Recovery:</strong> We never store your Master Password and <strong>cannot access your uploaded data</strong>. If you forget this password, there is <strong>no way to retrieve or access your files</strong>.
                 </p>
               </div>
             </div>
@@ -498,8 +606,8 @@ export const Vault: React.FC = () => {
                   Limit: {MAX_FILE_SIZE_MB}MB
                 </span>
               </div>
-              <div className="flex gap-4">
-                <label className={`relative flex-1 cursor-pointer bg-slate-900 border-2 border-dashed rounded-lg h-44 transition-all group overflow-hidden
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+                <label className={`relative flex-1 cursor-pointer bg-slate-900 border-2 border-dashed rounded-lg min-h-[11rem] sm:h-44 transition-all group overflow-hidden
                     ${file ? 'border-blue-500 bg-slate-900/90' : 'border-slate-600 hover:border-slate-500 hover:bg-slate-800/60'}`}>
                   <input 
                     type="file" 
@@ -552,13 +660,13 @@ export const Vault: React.FC = () => {
                       );
                     })()
                   ) : (
-                    <div className="flex flex-col items-center justify-center h-full p-4 space-y-2.5">
+                    <div className="flex flex-col items-center justify-center h-full min-h-[11rem] p-4 space-y-2.5">
                       <div className="p-3 bg-slate-800 rounded-full group-hover:bg-slate-700 transition-colors">
                         <Upload className="w-6 h-6 text-slate-400 group-hover:text-blue-400" />
                       </div>
                       <div className="text-center">
                         <span className="text-sm font-semibold text-slate-300 group-hover:text-white block">
-                          Drop or Browse any file
+                          Tap or Drop any file
                         </span>
                         <span className="text-[11px] text-slate-500 mt-1 block">
                           PDF, PPT, DOC, XLS, Images, etc. (Up to {MAX_FILE_SIZE_MB}MB)
@@ -571,14 +679,17 @@ export const Vault: React.FC = () => {
                 {/* Camera Button */}
                 <button
                   type="button"
-                  onClick={startCamera}
-                  className="w-24 bg-slate-800 border-2 border-slate-700 border-dashed rounded-lg hover:border-blue-500 hover:bg-slate-700 transition-all flex flex-col items-center justify-center gap-2 group shrink-0"
-                  title="Capture photo from webcam"
+                  onClick={() => startCamera('environment')}
+                  className="w-full sm:w-28 py-3.5 sm:py-0 bg-slate-800 border-2 border-slate-700 border-dashed rounded-lg hover:border-blue-500 hover:bg-slate-700 transition-all flex sm:flex-col items-center justify-center gap-2.5 sm:gap-2 group shrink-0"
+                  title="Capture photo using rear or front camera"
                 >
-                  <div className="p-2.5 bg-slate-700 rounded-full group-hover:bg-slate-600 transition-colors">
-                    <Camera className="w-5 h-5 text-slate-400 group-hover:text-blue-400" />
+                  <div className="p-2 sm:p-2.5 bg-slate-700 rounded-full group-hover:bg-slate-600 transition-colors">
+                    <Camera className="w-5 h-5 text-slate-300 group-hover:text-blue-400" />
                   </div>
-                  <span className="text-xs font-medium text-slate-400 group-hover:text-slate-200">Camera</span>
+                  <div className="text-left sm:text-center">
+                    <span className="text-xs font-semibold text-slate-200 block">Camera</span>
+                    <span className="text-[10px] text-slate-400 block">Rear / Front</span>
+                  </div>
                 </button>
               </div>
 
@@ -638,11 +749,11 @@ export const Vault: React.FC = () => {
 
       {/* Gallery Section */}
       <div className="space-y-6">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-          <div className="flex items-center gap-4">
-            <h2 className="text-xl font-semibold text-white">Your Encrypted Vault</h2>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-b border-slate-800 pb-4">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
+            <h2 className="text-lg sm:text-xl font-semibold text-white">Your Encrypted Vault</h2>
             <button
-              onClick={loadRecords}
+              onClick={() => loadRecords(true)}
               className="p-2 bg-slate-800 hover:bg-slate-700 rounded-full text-blue-400 transition-colors"
               title="Sync from Blockchain"
             >
@@ -651,16 +762,16 @@ export const Vault: React.FC = () => {
             <button
               onClick={handleMyDataFilter}
               disabled={!password || isFilteringMyData || records.length === 0}
-              className={`px-3 py-1.5 text-sm font-medium rounded-lg flex items-center transition-all ${
+              className={`px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg flex items-center transition-all ${
                 !password || isFilteringMyData || records.length === 0
                   ? 'bg-slate-800 text-slate-500 cursor-not-allowed opacity-50'
                   : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-500/20'
               }`}
             >
               {isFilteringMyData ? (
-                <><RefreshCw className="w-4 h-4 animate-spin mr-2" /><span>Filtering...</span></>
+                <><RefreshCw className="w-4 h-4 animate-spin mr-1.5" /><span>Filtering...</span></>
               ) : (
-                <><ShieldCheck className="w-4 h-4 mr-2" /><span>My Data</span></>
+                <><ShieldCheck className="w-4 h-4 mr-1.5" /><span>My Data</span></>
               )}
             </button>
           </div>
@@ -670,6 +781,7 @@ export const Vault: React.FC = () => {
                 if (userKey) clearVault(userKey);
                 setDecryptedFiles([]);
                 setRecords([]);
+                toast.info('Local vault view cleared.', 'Local Storage Cleared');
               }
             }}
             className="text-xs text-red-500 hover:text-red-400 underline underline-offset-4 flex items-center transition-colors"
@@ -885,33 +997,135 @@ export const Vault: React.FC = () => {
 
       {/* Camera Modal */}
       {showCamera && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl max-w-lg w-full">
-            <div className="p-4 border-b border-slate-800 flex justify-between items-center">
-              <h3 className="text-white font-semibold flex items-center">
-                <Camera className="w-5 h-5 mr-2 text-blue-500" /> Take Photo
-              </h3>
-              <button onClick={stopCamera} className="text-slate-400 hover:text-white transition-colors">
-                <X className="w-5 h-5" />
-              </button>
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl overflow-hidden shadow-2xl max-w-lg w-full flex flex-col max-h-[92vh]">
+            <div className="p-3.5 sm:p-4 border-b border-slate-800 flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <Camera className="w-5 h-5 text-blue-500" />
+                <h3 className="text-white font-semibold text-sm sm:text-base">Take Photo</h3>
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                  {facingMode === 'environment' ? 'Rear' : 'Front'}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={switchCamera}
+                  disabled={isSwitchingCamera}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors disabled:opacity-50"
+                  title="Switch between Rear and Front camera"
+                >
+                  <SwitchCamera className={`w-4 h-4 text-blue-400 ${isSwitchingCamera ? 'animate-spin' : ''}`} />
+                  <span>Flip</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={stopCamera}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                  aria-label="Close camera"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
-            <div className="relative aspect-video bg-black">
+            <div className="relative aspect-[3/4] sm:aspect-video max-h-[62vh] bg-black overflow-hidden">
               <video
                 ref={videoRef}
                 autoPlay
                 playsInline
-                className="w-full h-full object-cover"
+                muted
+                className={`w-full h-full object-cover ${facingMode === 'user' ? 'scale-x-[-1]' : ''}`}
               />
               <canvas ref={canvasRef} className="hidden" />
             </div>
 
-            <div className="p-4 flex justify-center bg-slate-800/50">
+            <div className="p-4 flex items-center justify-center gap-6 bg-slate-800/60">
               <button
+                type="button"
+                onClick={switchCamera}
+                disabled={isSwitchingCamera}
+                className="p-3 rounded-full bg-slate-700/80 hover:bg-slate-600 text-white transition-all active:scale-95"
+                title="Switch Camera"
+                aria-label="Switch between rear and front camera"
+              >
+                <SwitchCamera className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
                 onClick={capturePhoto}
-                className="w-16 h-16 rounded-full border-4 border-white/20 flex items-center justify-center bg-red-600 hover:bg-red-500 transition-all active:scale-95 shadow-lg"
+                className="w-16 h-16 rounded-full border-4 border-white/25 flex items-center justify-center bg-red-600 hover:bg-red-500 transition-all active:scale-95 shadow-lg"
+                aria-label="Capture photo"
               >
                 <div className="w-6 h-6 bg-white rounded-full"></div>
+              </button>
+              <button
+                type="button"
+                onClick={stopCamera}
+                className="p-3 rounded-full bg-slate-700/80 hover:bg-slate-600 text-slate-200 transition-all active:scale-95"
+                title="Cancel"
+                aria-label="Cancel camera"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Master Password Irreversibility Confirmation Modal */}
+      {showPasswordWarningModal && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-amber-500/40 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div className="p-5 border-b border-slate-800 flex items-center gap-3 bg-amber-950/20">
+              <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30">
+                <ShieldAlert className="w-6 h-6 text-amber-400" />
+              </div>
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-white">Before You Encrypt</h3>
+                <p className="text-xs text-amber-300/80">Read this carefully before using a Master Password</p>
+              </div>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <div className="space-y-2.5">
+                <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+                  <strong className="text-white block mb-1">1. We Cannot Access Your Data</strong>
+                  <span className="text-slate-400">Your file is encrypted locally on your device. Neither SecureVault nor anyone else can view or access your uploaded data.</span>
+                </div>
+                <div className="p-3 rounded-xl bg-red-950/25 border border-red-500/30">
+                  <strong className="text-red-300 block mb-1">2. No Password Recovery</strong>
+                  <span className="text-red-200/80">If you forget this Master Password, there is <strong>NO way to retrieve or access your data</strong>. Write it down or save it in a password manager.</span>
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2.5 cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={pwWarningChecked}
+                  onChange={(e) => setPwWarningChecked(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 rounded border-slate-600 bg-slate-950 text-blue-500 focus:ring-blue-500 shrink-0"
+                />
+                <span className="text-xs text-slate-300">
+                  I understand that only I can access my data, and if I forget my Master Password, my files cannot be recovered.
+                </span>
+              </label>
+            </div>
+
+            <div className="p-4 border-t border-slate-800 bg-slate-950/50 flex flex-col-reverse sm:flex-row justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowPasswordWarningModal(false)}
+                className="px-4 py-2.5 rounded-lg text-sm text-slate-300 hover:bg-slate-800 transition-colors"
+              >
+                Go Back
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmPasswordWarning}
+                className="px-4 py-2.5 rounded-lg text-sm font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg"
+              >
+                I Understand, Encrypt & Upload
               </button>
             </div>
           </div>
