@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
     User,
     createUserWithEmailAndPassword,
@@ -32,44 +32,87 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [userKey, setUserKey] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const authSeqRef = useRef(0);
 
     function signup(email: string, password: string) {
         return createUserWithEmailAndPassword(auth, email, password);
     }
 
-    function login(email: string, password: string) {
-        return signInWithEmailAndPassword(auth, email, password);
+    async function login(email: string, password: string) {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        await userCredential.user.reload();
+        const activeUser = auth.currentUser;
+
+        if (!activeUser || !activeUser.emailVerified) {
+            authSeqRef.current += 1;
+            await signOut(auth);
+            setCurrentUser(null);
+            setUserKey(null);
+            throw new Error("Please verify your email address to log in. Check your inbox.");
+        }
+
+        const seq = ++authSeqRef.current;
+        const key = await deriveUserVaultKey(activeUser.uid);
+        if (seq === authSeqRef.current) {
+            setUserKey(key);
+            setCurrentUser(activeUser);
+        }
+        return userCredential;
     }
 
     async function logout() {
+        authSeqRef.current += 1;
+        await signOut(auth);
         setUserKey(null);
-        return signOut(auth);
+        setCurrentUser(null);
     }
 
-    function loginWithGoogle() {
+    async function loginWithGoogle() {
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({
             prompt: 'select_account'
         });
-        return signInWithPopup(auth, provider);
+        const userCredential = await signInWithPopup(auth, provider);
+        await userCredential.user.reload();
+        const activeUser = auth.currentUser;
+
+        if (!activeUser) {
+            throw new Error("Google sign-in failed to establish a session.");
+        }
+
+        const seq = ++authSeqRef.current;
+        const key = await deriveUserVaultKey(activeUser.uid);
+        if (seq === authSeqRef.current) {
+            setUserKey(key);
+            setCurrentUser(activeUser);
+        }
+        return userCredential;
     }
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth, async (user) => {
+            const seq = ++authSeqRef.current;
             if (user) {
                 try {
-                    // Force a network check to ensure the token isn't just cached locally 
+                    // Force a network check to ensure the token isn't just cached locally
                     // from a user that was already deleted on the server backend.
                     await user.reload();
+                    if (seq !== authSeqRef.current) return;
+
                     const activeUser = auth.currentUser;
-                    setCurrentUser(activeUser);
-                    if (activeUser) {
+                    if (activeUser && activeUser.emailVerified) {
                         const key = await deriveUserVaultKey(activeUser.uid);
+                        if (seq !== authSeqRef.current) return;
                         setUserKey(key);
+                        setCurrentUser(activeUser);
                     } else {
+                        // Do not expose unverified users to route guards (also avoids
+                        // interrupting signup's sendEmailVerification flow before logout).
+                        setCurrentUser(null);
                         setUserKey(null);
                     }
                 } catch (error) {
+                    if (seq !== authSeqRef.current) return;
                     console.error("User validation failed, likely deleted:", error);
                     await signOut(auth);
                     setCurrentUser(null);
@@ -79,7 +122,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 setCurrentUser(null);
                 setUserKey(null);
             }
-            setLoading(false);
+            if (seq === authSeqRef.current) {
+                setLoading(false);
+            }
         });
 
         return unsubscribe;

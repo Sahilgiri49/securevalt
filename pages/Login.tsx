@@ -8,7 +8,7 @@ export default function Login() {
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
-    const { login, logout, loginWithGoogle } = useAuth();
+    const { login, loginWithGoogle } = useAuth();
     const navigate = useNavigate();
 
     const handleGoogleSignIn = async () => {
@@ -29,19 +29,9 @@ export default function Login() {
         try {
             setError('');
             setLoading(true);
-            const userCredential = await login(email, password);
-            
-            // Critical check: force network fetch of latest user metadata
-            await userCredential.user.reload();
-            
-            if (!userCredential.user.emailVerified) {
-                await logout();
-                throw new Error("Please verify your email address to log in. Check your inbox.");
-            }
-            
+            await login(email, password);
             navigate('/vault');
         } catch (err: any) {
-            await logout().catch(() => {}); // Fallback cleanup purely for UX safety
             setError(err.message || 'Failed to log in');
         }
 
