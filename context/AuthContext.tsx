@@ -62,6 +62,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     async function logout() {
         authSeqRef.current += 1;
+        if (typeof window !== 'undefined') {
+            Object.keys(sessionStorage).forEach((k) => {
+                if (k.startsWith('sv_session_pw_') || k.startsWith('sv_remember_pw_')) {
+                    sessionStorage.removeItem(k);
+                }
+            });
+        }
         await signOut(auth);
         setUserKey(null);
         setCurrentUser(null);
