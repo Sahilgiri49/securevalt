@@ -163,7 +163,7 @@ export default function Landing() {
                             <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400 mb-3">
                                 Protocol — 04 Steps
                             </p>
-                            <h2 className="text-3xl sm:text-5xl font-black tracking-tight uppercase text-[#f1f5f9] leading-[0.98]">
+                            <h2 className="font-display text-3xl sm:text-5xl lg:text-6xl uppercase text-[#f1f5f9] leading-[0.94]">
                                 How SecureVault Works
                             </h2>
                         </div>
@@ -201,22 +201,22 @@ export default function Landing() {
                         }
                     ].map((item, idx) => (
                         <Reveal key={item.step} delay={idx * 0.08}>
-                            <SpotlightCard className="h-full p-6 sm:p-7 rounded-2xl bg-slate-900/40 border border-slate-800 hover:border-[#f1f5f9]/50 transition-colors">
+                            <div className="sv-card-invert group relative overflow-hidden h-full p-6 sm:p-7 rounded-2xl bg-[#020617] border border-slate-800 cursor-default">
                                 <span
                                     aria-hidden="true"
-                                    className="pointer-events-none select-none absolute -top-3 right-3 text-7xl font-black tracking-tighter text-[#f1f5f9]/[0.04] group-hover:text-[#f1f5f9]/[0.09] transition-colors"
+                                    className="sv-invert-ghost pointer-events-none select-none absolute -top-3 right-3 font-display text-7xl text-[#f1f5f9]/[0.05] transition-colors"
                                 >
                                     {item.step}
                                 </span>
-                                <div className="flex items-center justify-between mb-10">
-                                    <div className="w-11 h-11 rounded-full flex items-center justify-center bg-[#f1f5f9] text-[#020617] group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300">
+                                <div className="flex items-center justify-between mb-10 relative z-10">
+                                    <div className="sv-invert-badge w-11 h-11 rounded-full flex items-center justify-center bg-[#f1f5f9] text-[#020617] border border-[#f1f5f9] group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300">
                                         <item.icon className="w-5 h-5" />
                                     </div>
-                                    <span className="text-[11px] font-mono tracking-[0.2em] text-slate-500">STEP {item.step}</span>
+                                    <span className="sv-invert-muted text-[11px] font-mono tracking-[0.2em] text-slate-500">STEP {item.step}</span>
                                 </div>
-                                <h3 className="text-lg font-bold tracking-tight text-[#f1f5f9] mb-2">{item.title}</h3>
-                                <p className="text-sm text-slate-400 leading-relaxed">{item.desc}</p>
-                            </SpotlightCard>
+                                <h3 className="font-display text-lg uppercase mb-2 relative z-10">{item.title}</h3>
+                                <p className="sv-invert-muted text-sm text-slate-400 leading-relaxed relative z-10">{item.desc}</p>
+                            </div>
                         </Reveal>
                     ))}
                 </div>
@@ -232,7 +232,7 @@ export default function Landing() {
                                 <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-600 mb-3">
                                     Architecture
                                 </p>
-                                <h2 className="text-3xl sm:text-5xl md:text-6xl font-black uppercase tracking-tight leading-[0.95] text-[#020617]">
+                                <h2 className="font-display text-4xl sm:text-5xl md:text-6xl uppercase leading-[0.92] text-[#020617]">
                                     Transparent<br />
                                     Security.<br />
                                     <span className="text-slate-400">Zero Knowledge.</span>
@@ -305,18 +305,18 @@ export default function Landing() {
                         }
                     ].map((feature, i) => (
                         <Reveal key={i} delay={i * 0.09}>
-                            <SpotlightCard className="h-full p-7 sm:p-9 rounded-2xl bg-slate-900/40 border border-slate-800 hover:border-[#f1f5f9]/50 transition-colors">
+                            <div className="sv-card-invert group h-full p-7 sm:p-9 rounded-2xl bg-[#020617] border border-slate-800 cursor-default">
                                 <div className="flex items-center justify-between mb-8">
-                                    <div className="w-12 h-12 rounded-full bg-slate-800/80 border border-slate-700 flex items-center justify-center group-hover:bg-[#f1f5f9] group-hover:text-[#020617] group-hover:scale-110 transition-all duration-300">
+                                    <div className="sv-invert-badge w-12 h-12 rounded-full bg-slate-900 border border-slate-700 text-[#f1f5f9] flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
                                         <feature.icon className="w-5 h-5" />
                                     </div>
-                                    <span className="text-[11px] font-mono tracking-[0.2em] text-slate-500">{feature.index} / 03</span>
+                                    <span className="sv-invert-muted text-[11px] font-mono tracking-[0.2em] text-slate-500">{feature.index} / 03</span>
                                 </div>
-                                <h3 className="text-xl font-bold tracking-tight text-[#f1f5f9] mb-3">{feature.title}</h3>
-                                <p className="text-slate-400 leading-relaxed text-sm">
+                                <h3 className="font-display text-xl uppercase mb-3">{feature.title}</h3>
+                                <p className="sv-invert-muted text-slate-400 leading-relaxed text-sm">
                                     {feature.desc}
                                 </p>
-                            </SpotlightCard>
+                            </div>
                         </Reveal>
                     ))}
                 </div>
@@ -331,7 +331,7 @@ export default function Landing() {
                                 <ShieldAlert className="w-3.5 h-3.5" />
                                 <span>Your Data, Your Responsibility</span>
                             </p>
-                            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight text-[#f1f5f9] mb-4 leading-[0.98]">
+                            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl uppercase text-[#f1f5f9] mb-4 leading-[0.94]">
                                 What We See vs.<br />What Only You Access
                             </h2>
                             <p className="text-slate-400 text-sm sm:text-base leading-relaxed">
@@ -379,7 +379,7 @@ export default function Landing() {
                 <Reveal>
                     <div className="text-center mb-12">
                         <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400 mb-3">FAQ</p>
-                        <h2 className="text-3xl sm:text-5xl font-black uppercase tracking-tight text-[#f1f5f9] mb-3">
+                        <h2 className="font-display text-3xl sm:text-5xl uppercase text-[#f1f5f9] mb-3">
                             Questions &amp; Answers
                         </h2>
                         <p className="text-slate-400 text-sm sm:text-base">Everything you need to know about zero-knowledge storage.</p>
@@ -436,7 +436,7 @@ export default function Landing() {
                         <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-600 mb-3">
                             Ready When You Are
                         </p>
-                        <h2 className="text-4xl sm:text-6xl font-black uppercase tracking-tight leading-[0.92]">
+                        <h2 className="font-display text-4xl sm:text-6xl md:text-7xl uppercase leading-[0.9]">
                             Lock Down<br />Your Data.
                         </h2>
                     </Reveal>
@@ -446,7 +446,7 @@ export default function Landing() {
                         </p>
                         <Link
                             to={currentUser ? "/vault" : "/signup"}
-                            className="group inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#020617] text-[#f1f5f9] font-semibold hover:bg-slate-800 transition-all hover:-translate-y-0.5 shrink-0"
+                            className="sv-btn-wipe group inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#020617] text-[#f1f5f9] font-semibold transition-transform hover:-translate-y-0.5 shrink-0"
                         >
                             {currentUser ? "Open My Vault" : "Create Free Account"}
                             <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />

@@ -97,7 +97,7 @@ export default function Login() {
                         initial={{ opacity: 0, y: 24 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.22, duration: 0.65, ease: EDITORIAL_EASE }}
-                        className="text-6xl xl:text-7xl font-black uppercase tracking-tight leading-[0.9]"
+                        className="font-display text-6xl xl:text-8xl uppercase leading-[0.88]"
                     >
                         Only<br />You Hold<br />
                         <span className="text-slate-400">The Key.</span>
@@ -162,7 +162,7 @@ export default function Login() {
                                 <Shield className="w-6 h-6" />
                             </motion.div>
                             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-400 mb-1.5">Access</p>
-                            <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-[#f1f5f9] mb-1">Welcome Back</h2>
+                            <h2 className="font-display text-2xl sm:text-3xl uppercase text-[#f1f5f9] mb-1">Welcome Back</h2>
                             <p className="text-sm text-slate-400">Unlock your zero-knowledge vault</p>
                         </div>
 
@@ -214,7 +214,7 @@ export default function Login() {
                                 whileHover={{ y: -2 }}
                                 whileTap={{ scale: 0.98 }}
                                 disabled={loading}
-                                className="w-full bg-[#f1f5f9] hover:bg-white text-[#020617] font-bold py-3.5 rounded-full transition-colors flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed mt-6"
+                                className="sv-btn-wipe w-full bg-[#f1f5f9] hover:bg-white text-[#020617] font-bold py-3.5 rounded-full transition-colors flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed mt-6"
                             >
                                 {loading ? 'Processing...' : 'Sign In'}
                                 {!loading && <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />}
