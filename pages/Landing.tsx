@@ -1,13 +1,14 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Shield, Lock, Eye, Database, Server, Smartphone, Globe, CheckCircle, SparklesIcon, LogOut } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Shield, Lock, Smartphone, Globe, CheckCircle, SparklesIcon, LogOut, LogIn } from 'lucide-react';
 import NeuralBackground from '../components/ui/flow-field-background';
 import DatabaseWithRestApi from '../components/ui/database-with-rest-api';
-import { ButtonCta } from '../components/ui/button-shiny';
+import PendulumWipeHero from '../components/ui/pendulum-wipe-hero';
 import { useAuth } from '../context/AuthContext';
 
 export default function Landing() {
     const { currentUser, logout } = useAuth();
+    const navigate = useNavigate();
     
     const handleLogout = async () => {
         try {
@@ -16,128 +17,107 @@ export default function Landing() {
             console.error("Failed to log out", error);
         }
     };
+
+    const handleCtaClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+        e.preventDefault();
+        navigate(currentUser ? '/vault' : '/signup');
+    };
+
     return (
-        <div className="min-h-screen bg-slate-950 text-slate-50 overflow-hidden font-sans selection:bg-purple-500/30">
+        <div id="top" className="min-h-screen bg-slate-950 text-slate-50 overflow-x-hidden font-sans selection:bg-purple-500/30">
 
-            {/* Dynamic Background */}
-            <div className="fixed inset-0 z-0">
-                <NeuralBackground
-                    color="#a855f7" // Purple-500
-                    speed={0.8}
-                    particleCount={600}
-                    trailOpacity={0.15}
+            {/* Interactive Pendulum Wipe Hero */}
+            <section className="relative z-20">
+                <PendulumWipeHero
+                    height="100svh"
+                    brand="SecureVault"
+                    inkColor="#020617"
+                    boneColor="#f1f5f9"
+                    charm="/vault-charm.svg"
+                    links={[
+                        { label: "Architecture", href: "#architecture" },
+                        { label: "Features", href: "#features" },
+                        { label: "Security", href: "#security" },
+                    ]}
+                    questions={[
+                        "WHO READS\nYOUR FILES?",
+                        "TRUSTING\nTHE CLOUD?",
+                        "DATA LEFT\nEXPOSED?",
+                    ]}
+                    answers={[
+                        "ONLY\nYOU.",
+                        "ZERO\nKNOWLEDGE.",
+                        "LOCKED\nEND-TO-END.",
+                    ]}
+                    tagline="Your data is encrypted before it leaves your device. No trackers, no ads, no backdoors."
+                    ctaLabel={currentUser ? "Open my Vault" : "Get Started Free"}
+                    ctaHref={currentUser ? "/vault" : "/signup"}
+                    onCtaClick={handleCtaClick}
+                    renderTools={({ fg, bg, tabIndex }) => (
+                        currentUser ? (
+                            <>
+                                <button
+                                    type="button"
+                                    className="pwh-tool"
+                                    tabIndex={tabIndex}
+                                    onClick={() => navigate('/vault')}
+                                    style={{ background: fg, color: bg }}
+                                >
+                                    <Shield aria-hidden="true" />
+                                    <span className="pwh-tool-label">Go to Vault</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="pwh-tool"
+                                    tabIndex={tabIndex}
+                                    onClick={handleLogout}
+                                    aria-label="Log Out"
+                                >
+                                    <LogOut aria-hidden="true" />
+                                    <span className="pwh-tool-label">Log Out</span>
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <button
+                                    type="button"
+                                    className="pwh-tool"
+                                    tabIndex={tabIndex}
+                                    onClick={() => navigate('/login')}
+                                    aria-label="Log In"
+                                >
+                                    <LogIn aria-hidden="true" />
+                                    <span className="pwh-tool-label">Log In</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className="pwh-tool"
+                                    tabIndex={tabIndex}
+                                    onClick={() => navigate('/signup')}
+                                    style={{ background: fg, color: bg }}
+                                >
+                                    <Shield aria-hidden="true" />
+                                    <span className="pwh-tool-label">Sign Up</span>
+                                </button>
+                            </>
+                        )
+                    )}
                 />
-            </div>
+            </section>
 
-            {/* Navbar */}
-            <nav className="relative z-50 flex items-center justify-between px-6 py-6 max-w-7xl mx-auto">
-                <div className="flex items-center gap-3">
-                    <div className="p-2 bg-gradient-to-tr from-purple-600 to-indigo-600 rounded-lg shadow-lg shadow-purple-500/20">
-                        <Shield className="w-6 h-6 text-white" />
-                    </div>
-                    <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-tr from-white to-slate-400">
-                        SecureVault
-                    </span>
+            {/* Lower Content Wrapper with Dynamic Background */}
+            <div className="relative">
+                <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+                    <NeuralBackground
+                        color="#a855f7" // Purple-500
+                        speed={0.8}
+                        particleCount={600}
+                        trailOpacity={0.15}
+                    />
                 </div>
-
-                <div className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-400">
-                    <a href="#features" className="hover:text-white transition-colors">Features</a>
-                    <a href="#security" className="hover:text-white transition-colors">Security</a>
-                    <a href="#about" className="hover:text-white transition-colors">About</a>
-                </div>
-
-                <div className="flex items-center gap-4">
-                    {currentUser ? (
-                        <>
-                            <Link to="/vault" className="px-5 py-2.5 rounded-full bg-indigo-600/20 hover:bg-indigo-600/40 border border-indigo-500/30 text-indigo-300 backdrop-blur-md text-sm font-medium transition-all hover:scale-105 active:scale-95 shadow-lg shadow-indigo-900/20">
-                                Go to Vault
-                            </Link>
-                            <button onClick={handleLogout} className="group flex items-center gap-2 px-5 py-2.5 rounded-full bg-red-950/40 hover:bg-red-900/60 border border-red-900/50 hover:border-red-500/50 text-red-300 backdrop-blur-md text-sm font-medium transition-all hover:scale-105 active:scale-95 shadow-lg shadow-red-900/10 hover:shadow-red-900/30">
-                                <LogOut className="w-4 h-4 text-red-500 group-hover:text-red-400" /> Log Out
-                            </button>
-                        </>
-                    ) : (
-                        <>
-                            <Link to="/login" className="text-sm font-medium text-slate-300 hover:text-white transition-colors">
-                                Log In
-                            </Link>
-                            <Link to="/signup" className="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 backdrop-blur-md text-sm font-medium transition-all hover:scale-105 active:scale-95 shadow-lg">
-                                Get Started
-                            </Link>
-                        </>
-                    )}
-                </div>
-            </nav>
-
-            {/* Hero Section */}
-            <main className="relative z-10 flex flex-col items-center justify-center min-h-[80vh] px-4 text-center">
-
-                {/* Badge */}
-                <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-purple-900/30 border border-purple-500/30 text-purple-300 text-xs font-medium mb-8 animate-fade-in-up">
-                    <span className="relative flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
-                    </span>
-                    Next-Gen Zero Knowledge Encryption
-                </div>
-
-                {/* Headline */}
-                <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-8 max-w-4xl bg-clip-text text-transparent bg-gradient-to-b from-white via-white to-slate-500">
-                    Silent Security. <br />
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400">Complete Control.</span>
-                </h1>
-
-                {/* Subheadline */}
-                <p className="text-lg md:text-xl text-slate-400 mb-12 max-w-2xl leading-relaxed">
-                    Your data is encrypted before it leaves your device. No trackers, no ads, no backdoors. Just pure, unadulterated privacy.
-                </p>
-
-                {/* CTA Buttons */}
-                <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
-                    {currentUser ? (
-                         <Link to="/vault" className="group">
-                            <ButtonCta
-                                label="Continue to Vault"
-                                className="w-full sm:w-auto min-w-[200px]"
-                            />
-                        </Link>
-                    ) : (
-                        <Link to="/signup" className="group">
-                            <ButtonCta
-                                label="Secure Upload"
-                                className="w-full sm:w-auto min-w-[200px]"
-                            />
-                        </Link>
-                    )}
-
-                    <Link
-                        to={currentUser ? "/vault" : "/login"}
-                        className="w-full sm:w-auto px-8 py-4 rounded-xl bg-slate-800/50 border border-slate-700 hover:bg-slate-800/80 hover:border-slate-600 text-white font-semibold backdrop-blur-sm transition-all hover:-translate-y-1 flex items-center justify-center gap-2"
-                    >
-                        <Eye className="w-5 h-5" />
-                        View My Data
-                    </Link>
-                </div>
-
-                {/* Floaties */}
-                <div className="absolute top-1/2 left-10 hidden lg:block animate-float">
-                    <div className="p-4 rounded-2xl bg-slate-900/40 border border-slate-800 backdrop-blur-xl shadow-2xl">
-                        <Database className="w-6 h-6 text-purple-400 mb-2" />
-                        <div className="w-24 h-2 bg-slate-800 rounded-full mb-1" />
-                        <div className="w-16 h-2 bg-slate-800 rounded-full" />
-                    </div>
-                </div>
-                <div className="absolute bottom-20 right-10 hidden lg:block animate-float-delayed">
-                    <div className="p-4 rounded-2xl bg-slate-900/40 border border-slate-800 backdrop-blur-xl shadow-2xl">
-                        <CheckCircle className="w-6 h-6 text-green-400 mb-2" />
-                        <div className="text-xs text-slate-400 font-mono">Encrypted</div>
-                    </div>
-                </div>
-
-            </main>
 
             {/* Architecture Section */}
-            <section className="relative z-10 py-24 px-6 max-w-7xl mx-auto">
+            <section id="architecture" className="relative z-10 py-24 px-6 max-w-7xl mx-auto">
                 <div className="grid lg:grid-cols-2 gap-16 items-center">
 
                     {/* Left: Text Content */}
@@ -209,6 +189,24 @@ export default function Landing() {
                     ))}
                 </div>
             </section>
+
+            {/* Security Anchor Section */}
+            <section id="security" className="relative z-10 max-w-7xl mx-auto px-6 pb-24 text-center">
+                <div className="p-10 rounded-3xl bg-slate-900/50 border border-slate-800/60 backdrop-blur-xl">
+                    <h2 className="text-3xl font-bold text-white mb-4">Ready to lock down your data?</h2>
+                    <p className="text-slate-400 max-w-xl mx-auto mb-8">
+                        Create a zero-knowledge vault in seconds and keep full cryptographic ownership of your files.
+                    </p>
+                    <Link
+                        to={currentUser ? "/vault" : "/signup"}
+                        className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-slate-100 text-slate-950 font-semibold hover:bg-white transition-all hover:-translate-y-0.5"
+                    >
+                        <Shield className="w-4 h-4" />
+                        {currentUser ? "Open My Vault" : "Create Free Account"}
+                    </Link>
+                </div>
+            </section>
+            </div>
 
             {/* Footer */}
             <footer className="relative z-10 border-t border-slate-800/50 bg-slate-950/50 backdrop-blur-xl">
