@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { EDITORIAL_EASE, SpotlightCard, MarqueeStrip } from './ui/editorial-motion';
-import { CipherRingSVG, NetworkMeshSVG, CornerCrosshair } from './ui/vault-motion-svgs';
+import { NetworkMeshSVG, CornerCrosshair } from './ui/vault-motion-svgs';
 import {
   Lock, Unlock, Upload, Eye, EyeOff, RefreshCw, ShieldCheck, AlertTriangle, X, Camera,
   ShieldAlert, LogOut, Home, FileText, FileSpreadsheet, FileArchive, FileCode, FileImage,
@@ -650,12 +650,8 @@ export const Vault: React.FC = () => {
           initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
-          className="relative flex justify-center items-center mb-2 sm:mb-4 py-4"
+          className="relative flex justify-center items-center mb-2 sm:mb-4 py-2"
         >
-          <CipherRingSVG
-            size={210}
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-40"
-          />
           <div className="relative z-10 p-3.5 sm:p-4 bg-[#f5f5f5] text-[#0a0a0a] rounded-full shadow-[0_0_60px_-10px_rgba(255,255,255,0.3)]">
             <ShieldCheck className="w-9 h-9 sm:w-11 sm:h-11" />
           </div>
