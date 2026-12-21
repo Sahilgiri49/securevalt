@@ -45,6 +45,14 @@ export type PendulumWipeHeroProps = {
   charm?: string
   /** Keep swinging while idle. */
   autoplay?: boolean
+  /** Dark face background / light face foreground color. */
+  inkColor?: string
+  /** Light face background / dark face foreground color. */
+  boneColor?: string
+  /** Optional custom action renderer for the top-right nav area. */
+  renderTools?: (ctx: { fg: string; bg: string; tabIndex: number | undefined }) => React.ReactNode
+  /** Optional custom click handler for the CTA button. */
+  onCtaClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void
   className?: string
 }
 
@@ -277,6 +285,10 @@ export function PendulumWipeHero({
   onSearch,
   charm = CHARM,
   autoplay = true,
+  inkColor = INK,
+  boneColor = BONE,
+  renderTools,
+  onCtaClick,
   className,
 }: PendulumWipeHeroProps) {
   const rootRef = React.useRef<HTMLDivElement>(null)
@@ -631,8 +643,8 @@ export function PendulumWipeHero({
 
   const renderFace = (side: "L" | "R") => {
     const bone = side === "L"
-    const bg = bone ? BONE : INK
-    const fg = bone ? INK : BONE
+    const bg = bone ? boneColor : inkColor
+    const fg = bone ? inkColor : boneColor
     const list = bone ? answers : questions
     const idx = faces[side] % list.length
     const fs = fit ? (bone ? fit.a : fit.q)[idx] : 0
@@ -663,22 +675,28 @@ export function PendulumWipeHero({
             </ul>
           </nav>
           <div className="pwh-tools">
-            <button type="button" className="pwh-tool" tabIndex={tab} onClick={onSearch} aria-label="Search">
-              <Search aria-hidden="true" />
-              <span className="pwh-tool-label">Search</span>
-            </button>
-            <button
-              type="button"
-              className="pwh-tool"
-              tabIndex={tab}
-              onClick={onBag}
-              aria-label={"Bag, " + bagCount + (bagCount === 1 ? " item" : " items")}
-            >
-              <ShoppingBag aria-hidden="true" />
-              <span className="pwh-count" style={{ background: fg, color: bg }}>
-                {bagCount}
-              </span>
-            </button>
+            {renderTools ? (
+              renderTools({ fg, bg, tabIndex: tab })
+            ) : (
+              <>
+                <button type="button" className="pwh-tool" tabIndex={tab} onClick={onSearch} aria-label="Search">
+                  <Search aria-hidden="true" />
+                  <span className="pwh-tool-label">Search</span>
+                </button>
+                <button
+                  type="button"
+                  className="pwh-tool"
+                  tabIndex={tab}
+                  onClick={onBag}
+                  aria-label={"Bag, " + bagCount + (bagCount === 1 ? " item" : " items")}
+                >
+                  <ShoppingBag aria-hidden="true" />
+                  <span className="pwh-count" style={{ background: fg, color: bg }}>
+                    {bagCount}
+                  </span>
+                </button>
+              </>
+            )}
             <button
               ref={bone ? undefined : menuBtnRef}
               type="button"
@@ -706,7 +724,13 @@ export function PendulumWipeHero({
         </h1>
         <div className="pwh-foot pwh-fade">
           <p className="pwh-tagline">{tagline}</p>
-          <a className="pwh-cta" href={ctaHref} tabIndex={tab} style={{ background: fg, color: bg }}>
+          <a
+            className="pwh-cta"
+            href={ctaHref}
+            tabIndex={tab}
+            onClick={onCtaClick}
+            style={{ background: fg, color: bg }}
+          >
             {ctaLabel}
             <ArrowRight aria-hidden="true" />
           </a>
@@ -724,10 +748,10 @@ export function PendulumWipeHero({
         {
           height,
           width: "100%",
-          "--color-background": INK,
-          "--color-foreground": BONE,
-          background: INK,
-          color: BONE,
+          "--color-background": inkColor,
+          "--color-foreground": boneColor,
+          background: inkColor,
+          color: boneColor,
         } as React.CSSProperties
       }
     >
@@ -769,7 +793,7 @@ export function PendulumWipeHero({
         role="dialog"
         aria-modal="true"
         aria-label="Menu"
-        style={{ background: INK, color: BONE }}
+        style={{ background: inkColor, color: boneColor }}
       >
         <div className="pwh-sheet-top">
           <span className="pwh-logo">{brand}</span>
@@ -799,8 +823,11 @@ export function PendulumWipeHero({
           className="pwh-cta"
           href={ctaHref}
           tabIndex={menu ? undefined : -1}
-          onClick={() => setMenu(false)}
-          style={{ background: BONE, color: INK, alignSelf: "flex-start" }}
+          onClick={(e) => {
+            setMenu(false)
+            onCtaClick?.(e)
+          }}
+          style={{ background: boneColor, color: inkColor, alignSelf: "flex-start" }}
         >
           {ctaLabel}
           <ArrowRight aria-hidden="true" />
