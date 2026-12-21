@@ -5,6 +5,7 @@ import { useToast, getFriendlyErrorMessage } from '../context/ToastContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { Lock, Mail, ArrowRight, Shield, ArrowLeft } from 'lucide-react';
 import { EDITORIAL_EASE, EditorialGridBackdrop } from '../components/ui/editorial-motion';
+import { CipherRingSVG, NetworkMeshSVG, AnimatedKeyDrawSVG, CornerCrosshair } from '../components/ui/vault-motion-svgs';
 
 export default function Login() {
     const [email, setEmail] = useState('');
@@ -59,27 +60,38 @@ export default function Login() {
     }
 
     return (
-        <div className="min-h-screen bg-[#020617] text-[#f1f5f9] grid lg:grid-cols-2 relative overflow-x-hidden font-sans selection:bg-[#f1f5f9]/20 selection:text-[#f1f5f9]">
+        <div className="min-h-screen bg-[#0a0a0a] text-[#f5f5f5] grid lg:grid-cols-2 relative overflow-x-hidden font-sans selection:bg-[#f5f5f5]/20 selection:text-[#f5f5f5]">
             {/* Left Bone Editorial Panel (desktop) */}
             <motion.aside
                 initial={{ opacity: 0, x: -24 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.7, ease: EDITORIAL_EASE }}
-                className="hidden lg:flex flex-col justify-between bg-[#f1f5f9] text-[#020617] p-12 relative overflow-hidden border-r border-slate-300"
+                className="hidden lg:flex flex-col justify-between bg-[#f5f5f5] text-[#0a0a0a] p-12 relative overflow-hidden border-r border-neutral-300"
             >
                 {/* Subtle animated diagonal sweep */}
                 <motion.div
                     aria-hidden="true"
                     animate={{ y: ['-100%', '200%'] }}
                     transition={{ duration: 10, repeat: Infinity, ease: 'linear' }}
-                    className="pointer-events-none absolute inset-x-0 h-40 bg-gradient-to-b from-transparent via-[#020617]/[0.04] to-transparent"
+                    className="pointer-events-none absolute inset-x-0 h-40 bg-gradient-to-b from-transparent via-[#0a0a0a]/[0.04] to-transparent"
                 />
+
+                {/* Rotating cryptographic dial watermark */}
+                <CipherRingSVG
+                    inverted
+                    size={420}
+                    className="absolute -right-28 top-1/2 -translate-y-1/2 opacity-20"
+                />
+                {/* Animated decentralized node mesh along bottom */}
+                <div className="pointer-events-none absolute bottom-16 inset-x-0 opacity-20">
+                    <NetworkMeshSVG inverted />
+                </div>
 
                 <div className="relative z-10 flex items-center justify-between">
                     <Link to="/" className="text-sm font-bold tracking-[0.26em] uppercase hover:opacity-70 transition-opacity">
                         SecureVault
                     </Link>
-                    <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-slate-500">
+                    <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
                         Zero-Knowledge
                     </span>
                 </div>
@@ -89,7 +101,7 @@ export default function Login() {
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.15, duration: 0.55, ease: EDITORIAL_EASE }}
-                        className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-500"
+                        className="text-[11px] font-semibold uppercase tracking-[0.26em] text-neutral-500"
                     >
                         Vault Access
                     </motion.p>
@@ -100,30 +112,30 @@ export default function Login() {
                         className="font-display text-6xl xl:text-8xl uppercase leading-[0.88]"
                     >
                         Only<br />You Hold<br />
-                        <span className="text-slate-400">The Key.</span>
+                        <span className="text-neutral-400">The Key.</span>
                     </motion.h1>
                     <motion.p
                         initial={{ opacity: 0, y: 16 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.32, duration: 0.6, ease: EDITORIAL_EASE }}
-                        className="text-slate-600 max-w-md text-base leading-relaxed"
+                        className="text-neutral-600 max-w-md text-base leading-relaxed"
                     >
                         Every file is decrypted exclusively inside your browser. Our servers never see your documents or your password.
                     </motion.p>
                 </div>
 
-                <div className="relative z-10 grid grid-cols-3 gap-4 pt-6 border-t border-slate-300 text-xs">
+                <div className="relative z-10 grid grid-cols-3 gap-4 pt-6 border-t border-neutral-300 text-xs">
                     <div>
-                        <div className="font-mono font-bold text-[#020617]">AES-256</div>
-                        <div className="text-slate-500 mt-0.5">GCM Cipher</div>
+                        <div className="font-mono font-bold text-[#0a0a0a]">AES-256</div>
+                        <div className="text-neutral-500 mt-0.5">GCM Cipher</div>
                     </div>
                     <div>
-                        <div className="font-mono font-bold text-[#020617]">600,000×</div>
-                        <div className="text-slate-500 mt-0.5">PBKDF2 Rounds</div>
+                        <div className="font-mono font-bold text-[#0a0a0a]">600,000×</div>
+                        <div className="text-neutral-500 mt-0.5">PBKDF2 Rounds</div>
                     </div>
                     <div>
-                        <div className="font-mono font-bold text-[#020617]">0 PII</div>
-                        <div className="text-slate-500 mt-0.5">Isolated Keys</div>
+                        <div className="font-mono font-bold text-[#0a0a0a]">0 PII</div>
+                        <div className="text-neutral-500 mt-0.5">Isolated Keys</div>
                     </div>
                 </div>
             </motion.aside>
@@ -133,12 +145,12 @@ export default function Login() {
                 <EditorialGridBackdrop subtle />
 
                 <header className="w-full px-5 sm:px-10 py-6 flex items-center justify-between relative z-10">
-                    <Link to="/" className="lg:hidden text-xs sm:text-sm font-bold tracking-[0.24em] uppercase text-[#f1f5f9]">
+                    <Link to="/" className="lg:hidden text-xs sm:text-sm font-bold tracking-[0.24em] uppercase text-[#f5f5f5]">
                         SecureVault
                     </Link>
                     <Link
                         to="/"
-                        className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-400 hover:text-[#f1f5f9] transition-colors px-3 py-1.5 rounded-full hover:bg-slate-900 ml-auto"
+                        className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-neutral-400 hover:text-[#f5f5f5] transition-colors px-3 py-1.5 rounded-full hover:bg-neutral-900 ml-auto"
                     >
                         <ArrowLeft className="w-4 h-4" />
                         Back to Home
@@ -150,20 +162,15 @@ export default function Login() {
                         initial={{ opacity: 0, y: 24, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ duration: 0.6, ease: EDITORIAL_EASE }}
-                        className="w-full max-w-md bg-[#020617]/90 backdrop-blur-xl rounded-3xl border border-slate-800 p-6 sm:p-9 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.9)]"
+                        className="relative w-full max-w-md bg-[#0a0a0a]/95 backdrop-blur-xl rounded-3xl border border-neutral-800 p-6 sm:p-9 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.9)]"
                     >
+                        <CornerCrosshair className="absolute top-4 left-4" />
+                        <CornerCrosshair className="absolute top-4 right-4" />
                         <div className="flex flex-col items-center mb-7">
-                            <motion.div
-                                initial={{ scale: 0.8, rotate: -10 }}
-                                animate={{ scale: 1, rotate: 0 }}
-                                transition={{ delay: 0.15, type: 'spring', stiffness: 260, damping: 18 }}
-                                className="w-14 h-14 bg-[#f1f5f9] text-[#020617] rounded-full flex items-center justify-center mb-4"
-                            >
-                                <Shield className="w-6 h-6" />
-                            </motion.div>
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-400 mb-1.5">Access</p>
-                            <h2 className="font-display text-2xl sm:text-3xl uppercase text-[#f1f5f9] mb-1">Welcome Back</h2>
-                            <p className="text-sm text-slate-400">Unlock your zero-knowledge vault</p>
+                            <AnimatedKeyDrawSVG size={72} className="mb-3" />
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-neutral-400 mb-1.5">Access</p>
+                            <h2 className="font-display text-2xl sm:text-3xl uppercase text-[#f5f5f5] mb-1">Welcome Back</h2>
+                            <p className="text-sm text-neutral-400">Unlock your zero-knowledge vault</p>
                         </div>
 
                         <AnimatePresence>
@@ -181,13 +188,13 @@ export default function Login() {
 
                         <form onSubmit={handleSubmit} className="space-y-4">
                             <div className="space-y-1.5">
-                                <label className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Email</label>
+                                <label className="text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-400">Email</label>
                                 <div className="relative">
-                                    <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                    <Mail className="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                                     <input
                                         type="email"
                                         required
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-[#f1f5f9] placeholder:text-slate-600 outline-none focus:border-[#f1f5f9] focus:ring-1 focus:ring-[#f1f5f9]/40 transition-all text-sm"
+                                        className="w-full bg-neutral-950 border border-neutral-800 rounded-xl py-3 pl-10 pr-4 text-[#f5f5f5] placeholder:text-neutral-600 outline-none focus:border-[#f5f5f5] focus:ring-1 focus:ring-[#f5f5f5]/40 transition-all text-sm"
                                         placeholder="you@example.com"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
@@ -196,13 +203,13 @@ export default function Login() {
                             </div>
 
                             <div className="space-y-1.5">
-                                <label className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Password</label>
+                                <label className="text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-400">Password</label>
                                 <div className="relative">
-                                    <Lock className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                    <Lock className="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                                     <input
                                         type="password"
                                         required
-                                        className="w-full bg-slate-950 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-[#f1f5f9] placeholder:text-slate-600 outline-none focus:border-[#f1f5f9] focus:ring-1 focus:ring-[#f1f5f9]/40 transition-all text-sm"
+                                        className="w-full bg-neutral-950 border border-neutral-800 rounded-xl py-3 pl-10 pr-4 text-[#f5f5f5] placeholder:text-neutral-600 outline-none focus:border-[#f5f5f5] focus:ring-1 focus:ring-[#f5f5f5]/40 transition-all text-sm"
                                         placeholder="••••••••"
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
@@ -214,15 +221,15 @@ export default function Login() {
                                 whileHover={{ y: -2 }}
                                 whileTap={{ scale: 0.98 }}
                                 disabled={loading}
-                                className="sv-btn-wipe w-full bg-[#f1f5f9] hover:bg-white text-[#020617] font-bold py-3.5 rounded-full transition-colors flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed mt-6"
+                                className="sv-btn-wipe w-full bg-[#f5f5f5] hover:bg-white text-[#0a0a0a] font-bold py-3.5 rounded-full transition-colors flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed mt-6"
                             >
                                 {loading ? 'Processing...' : 'Sign In'}
                                 {!loading && <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />}
                             </motion.button>
                         </form>
 
-                        <div className="my-6 flex items-center before:mt-0.5 before:flex-1 before:border-t before:border-slate-800 after:mt-0.5 after:flex-1 after:border-t after:border-slate-800">
-                            <p className="mx-4 mb-0 text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                        <div className="my-6 flex items-center before:mt-0.5 before:flex-1 before:border-t before:border-neutral-800 after:mt-0.5 after:flex-1 after:border-t after:border-neutral-800">
+                            <p className="mx-4 mb-0 text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-500">
                                 OR
                             </p>
                         </div>
@@ -232,7 +239,7 @@ export default function Login() {
                             whileTap={{ scale: 0.98 }}
                             onClick={handleGoogleSignIn}
                             disabled={loading}
-                            className="w-full bg-transparent hover:bg-slate-900 border border-slate-700 hover:border-slate-500 text-[#f1f5f9] font-medium py-3 rounded-full transition-colors flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                            className="w-full bg-transparent hover:bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-[#f5f5f5] font-medium py-3 rounded-full transition-colors flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                         >
                             <svg className="w-4 h-4" viewBox="0 0 24 24">
                                 <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -243,9 +250,9 @@ export default function Login() {
                             Continue with Google
                         </motion.button>
 
-                        <div className="mt-6 text-center text-sm text-slate-400">
+                        <div className="mt-6 text-center text-sm text-neutral-400">
                             Don't have an account?{' '}
-                            <Link to="/signup" className="text-[#f1f5f9] hover:underline font-semibold transition-colors">
+                            <Link to="/signup" className="text-[#f5f5f5] hover:underline font-semibold transition-colors">
                                 Create one
                             </Link>
                         </div>

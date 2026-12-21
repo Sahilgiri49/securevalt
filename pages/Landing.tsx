@@ -15,6 +15,7 @@ import {
     MarqueeStrip,
     SpotlightCard,
 } from '../components/ui/editorial-motion';
+import { CipherRingSVG, NetworkMeshSVG, CornerCrosshair } from '../components/ui/vault-motion-svgs';
 import { useAuth } from '../context/AuthContext';
 import { useToast, getFriendlyErrorMessage } from '../context/ToastContext';
 
@@ -69,7 +70,7 @@ export default function Landing() {
     };
 
     return (
-        <div id="top" className="min-h-screen bg-[#020617] text-[#f1f5f9] overflow-x-hidden font-sans selection:bg-[#f1f5f9]/20 selection:text-[#f1f5f9]">
+        <div id="top" className="min-h-screen bg-[#0a0a0a] text-[#f5f5f5] overflow-x-hidden font-sans selection:bg-[#f5f5f5]/20 selection:text-[#f5f5f5]">
             <ScrollProgressRule />
 
             {/* Interactive Pendulum Wipe Hero */}
@@ -77,8 +78,8 @@ export default function Landing() {
                 <PendulumWipeHero
                     height="100svh"
                     brand="SecureVault"
-                    inkColor="#020617"
-                    boneColor="#f1f5f9"
+                    inkColor="#0a0a0a"
+                    boneColor="#f5f5f5"
                     charm="/vault-charm.svg"
                     links={[
                         { label: "How It Works", href: "#how-it-works" },
@@ -156,18 +157,22 @@ export default function Landing() {
             <MarqueeStrip items={TICKER_ITEMS} inverted speedSeconds={28} />
 
             {/* How It Works Section */}
-            <section id="how-it-works" className="relative z-10 py-20 sm:py-28 px-4 sm:px-6 max-w-7xl mx-auto">
+            <section id="how-it-works" className="relative z-10 py-20 sm:py-28 px-4 sm:px-6 max-w-7xl mx-auto overflow-hidden">
+                <CipherRingSVG
+                    size={520}
+                    className="hidden lg:block absolute -right-40 -top-24 opacity-[0.09]"
+                />
                 <Reveal>
-                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14 border-b border-slate-800/80 pb-8">
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14 border-b border-neutral-800/80 pb-8">
                         <div className="max-w-xl">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400 mb-3">
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-neutral-400 mb-3">
                                 Protocol — 04 Steps
                             </p>
-                            <h2 className="font-display text-3xl sm:text-5xl lg:text-6xl uppercase text-[#f1f5f9] leading-[0.94]">
+                            <h2 className="font-display text-3xl sm:text-5xl lg:text-6xl uppercase text-[#f5f5f5] leading-[0.94]">
                                 How SecureVault Works
                             </h2>
                         </div>
-                        <p className="text-slate-400 text-sm sm:text-base max-w-md leading-relaxed">
+                        <p className="text-neutral-400 text-sm sm:text-base max-w-md leading-relaxed">
                             Four simple steps that guarantee nobody — not even us — can ever read your files.
                         </p>
                     </div>
@@ -201,21 +206,21 @@ export default function Landing() {
                         }
                     ].map((item, idx) => (
                         <Reveal key={item.step} delay={idx * 0.08}>
-                            <div className="sv-card-invert group relative overflow-hidden h-full p-6 sm:p-7 rounded-2xl bg-[#020617] border border-slate-800 cursor-default">
+                            <div className="sv-card-invert group relative overflow-hidden h-full p-6 sm:p-7 rounded-2xl bg-[#0a0a0a] border border-neutral-800 cursor-default">
                                 <span
                                     aria-hidden="true"
-                                    className="sv-invert-ghost pointer-events-none select-none absolute -top-3 right-3 font-display text-7xl text-[#f1f5f9]/[0.05] transition-colors"
+                                    className="sv-invert-ghost pointer-events-none select-none absolute -top-3 right-3 font-display text-7xl text-[#f5f5f5]/[0.05] transition-colors"
                                 >
                                     {item.step}
                                 </span>
                                 <div className="flex items-center justify-between mb-10 relative z-10">
-                                    <div className="sv-invert-badge w-11 h-11 rounded-full flex items-center justify-center bg-[#f1f5f9] text-[#020617] border border-[#f1f5f9] group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300">
+                                    <div className="sv-invert-badge w-11 h-11 rounded-full flex items-center justify-center bg-[#f5f5f5] text-[#0a0a0a] border border-[#f5f5f5] group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300">
                                         <item.icon className="w-5 h-5" />
                                     </div>
-                                    <span className="sv-invert-muted text-[11px] font-mono tracking-[0.2em] text-slate-500">STEP {item.step}</span>
+                                    <span className="sv-invert-muted text-[11px] font-mono tracking-[0.2em] text-neutral-500">STEP {item.step}</span>
                                 </div>
                                 <h3 className="font-display text-lg uppercase mb-2 relative z-10">{item.title}</h3>
-                                <p className="sv-invert-muted text-sm text-slate-400 leading-relaxed relative z-10">{item.desc}</p>
+                                <p className="sv-invert-muted text-sm text-neutral-400 leading-relaxed relative z-10">{item.desc}</p>
                             </div>
                         </Reveal>
                     ))}
@@ -223,23 +228,23 @@ export default function Landing() {
             </section>
 
             {/* Architecture Section (Inverted Bone Band for editorial duality) */}
-            <section id="security" className="relative z-10 bg-[#f1f5f9] text-[#020617] border-y border-slate-300 overflow-hidden">
+            <section id="security" className="relative z-10 bg-[#f5f5f5] text-[#0a0a0a] border-y border-neutral-300 overflow-hidden">
                 <div className="py-20 sm:py-28 px-4 sm:px-6 max-w-7xl mx-auto">
                     <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
                         {/* Left: Text Content */}
                         <div className="text-left space-y-6 sm:space-y-8 order-2 lg:order-1">
                             <Reveal>
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-600 mb-3">
+                                <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-neutral-600 mb-3">
                                     Architecture
                                 </p>
-                                <h2 className="font-display text-4xl sm:text-5xl md:text-6xl uppercase leading-[0.92] text-[#020617]">
+                                <h2 className="font-display text-4xl sm:text-5xl md:text-6xl uppercase leading-[0.92] text-[#0a0a0a]">
                                     Transparent<br />
                                     Security.<br />
-                                    <span className="text-slate-400">Zero Knowledge.</span>
+                                    <span className="text-neutral-400">Zero Knowledge.</span>
                                 </h2>
                             </Reveal>
                             <Reveal delay={0.08}>
-                                <p className="text-slate-600 text-base sm:text-lg leading-relaxed max-w-xl">
+                                <p className="text-neutral-600 text-base sm:text-lg leading-relaxed max-w-xl">
                                     We've reimagined how data storage works. Your files are encrypted individually on your device using keys that only you hold. Our servers only ever see encrypted blobs, never your actual data.
                                 </p>
                             </Reveal>
@@ -251,8 +256,8 @@ export default function Landing() {
                                     "Decentralized Storage Pointers (IPFS + Polygon)"
                                 ].map((item, i) => (
                                     <Reveal key={i} delay={0.14 + i * 0.08} y={16}>
-                                        <div className="flex items-center gap-3 text-slate-900 text-sm sm:text-base font-semibold">
-                                            <div className="w-6 h-6 rounded-full bg-[#020617] text-[#f1f5f9] flex items-center justify-center shrink-0">
+                                        <div className="flex items-center gap-3 text-neutral-900 text-sm sm:text-base font-semibold">
+                                            <div className="w-6 h-6 rounded-full bg-[#0a0a0a] text-[#f5f5f5] flex items-center justify-center shrink-0">
                                                 <CheckCircle className="w-3.5 h-3.5" />
                                             </div>
                                             <span>{item}</span>
@@ -267,12 +272,12 @@ export default function Landing() {
                             <motion.div
                                 whileHover={{ scale: 1.015 }}
                                 transition={{ duration: 0.4, ease: EDITORIAL_EASE }}
-                                className="rounded-3xl border border-slate-800 bg-[#020617] p-4 sm:p-8 overflow-hidden shadow-[0_30px_80px_-20px_rgba(2,6,23,0.55)]"
+                                className="rounded-3xl border border-neutral-800 bg-[#0a0a0a] p-4 sm:p-8 overflow-hidden shadow-[0_30px_80px_-20px_rgba(10,10,10,0.55)]"
                             >
                                 <div className="flex justify-center transform scale-90 sm:scale-100 transition-transform">
                                     <DatabaseWithRestApi
                                         className="!bg-transparent"
-                                        lightColor="#f1f5f9"
+                                        lightColor="#f5f5f5"
                                     />
                                 </div>
                             </motion.div>
@@ -305,15 +310,15 @@ export default function Landing() {
                         }
                     ].map((feature, i) => (
                         <Reveal key={i} delay={i * 0.09}>
-                            <div className="sv-card-invert group h-full p-7 sm:p-9 rounded-2xl bg-[#020617] border border-slate-800 cursor-default">
+                            <div className="sv-card-invert group h-full p-7 sm:p-9 rounded-2xl bg-[#0a0a0a] border border-neutral-800 cursor-default">
                                 <div className="flex items-center justify-between mb-8">
-                                    <div className="sv-invert-badge w-12 h-12 rounded-full bg-slate-900 border border-slate-700 text-[#f1f5f9] flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
+                                    <div className="sv-invert-badge w-12 h-12 rounded-full bg-neutral-900 border border-neutral-700 text-[#f5f5f5] flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
                                         <feature.icon className="w-5 h-5" />
                                     </div>
-                                    <span className="sv-invert-muted text-[11px] font-mono tracking-[0.2em] text-slate-500">{feature.index} / 03</span>
+                                    <span className="sv-invert-muted text-[11px] font-mono tracking-[0.2em] text-neutral-500">{feature.index} / 03</span>
                                 </div>
                                 <h3 className="font-display text-xl uppercase mb-3">{feature.title}</h3>
-                                <p className="sv-invert-muted text-slate-400 leading-relaxed text-sm">
+                                <p className="sv-invert-muted text-neutral-400 leading-relaxed text-sm">
                                     {feature.desc}
                                 </p>
                             </div>
@@ -325,38 +330,40 @@ export default function Landing() {
             {/* Zero-Knowledge Promise & User Responsibility Section */}
             <section id="about" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pb-20 sm:pb-28">
                 <Reveal>
-                    <div className="rounded-3xl bg-slate-900/40 border border-slate-800 p-6 sm:p-10 lg:p-14">
+                    <div className="relative overflow-hidden rounded-3xl bg-neutral-950 border border-neutral-800 p-6 sm:p-10 lg:p-14">
+                        <CornerCrosshair className="absolute top-6 right-6" />
+                        <CornerCrosshair className="absolute bottom-6 left-6" />
                         <div className="max-w-3xl mb-10">
-                            <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400 mb-3 flex items-center gap-2">
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-neutral-400 mb-3 flex items-center gap-2">
                                 <ShieldAlert className="w-3.5 h-3.5" />
                                 <span>Your Data, Your Responsibility</span>
                             </p>
-                            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl uppercase text-[#f1f5f9] mb-4 leading-[0.94]">
+                            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl uppercase text-[#f5f5f5] mb-4 leading-[0.94]">
                                 What We See vs.<br />What Only You Access
                             </h2>
-                            <p className="text-slate-400 text-sm sm:text-base leading-relaxed">
+                            <p className="text-neutral-400 text-sm sm:text-base leading-relaxed">
                                 Because encryption happens exclusively on your device, SecureVault cannot view, mine, share, or recover your uploaded files. You are the sole owner and custodian of your data.
                             </p>
                         </div>
 
                         <div className="grid md:grid-cols-2 gap-6">
-                            <SpotlightCard className="p-7 rounded-2xl bg-[#020617] border border-slate-800">
-                                <h3 className="text-sm font-bold uppercase tracking-[0.16em] text-slate-300 flex items-center gap-2 mb-4">
-                                    <Eye className="w-4 h-4 text-slate-400" />
+                            <SpotlightCard className="p-7 rounded-2xl bg-[#0a0a0a] border border-neutral-800">
+                                <h3 className="text-sm font-bold uppercase tracking-[0.16em] text-neutral-300 flex items-center gap-2 mb-4">
+                                    <Eye className="w-4 h-4 text-neutral-400" />
                                     What the Network Sees
                                 </h3>
-                                <ul className="space-y-2.5 text-sm text-slate-400">
+                                <ul className="space-y-2.5 text-sm text-neutral-400">
                                     <li>• Encrypted binary blobs (unreadable without your key)</li>
                                     <li>• IPFS Content Identifier (CID) &amp; SHA-256 hash</li>
                                     <li>• Your anonymous Isolated User Key</li>
                                 </ul>
                             </SpotlightCard>
-                            <SpotlightCard inverted className="p-7 rounded-2xl bg-[#f1f5f9] text-[#020617] border border-slate-300">
+                            <SpotlightCard inverted className="p-7 rounded-2xl bg-[#f5f5f5] text-[#0a0a0a] border border-neutral-300">
                                 <h3 className="text-sm font-bold uppercase tracking-[0.16em] flex items-center gap-2 mb-4">
                                     <Lock className="w-4 h-4" />
                                     What Only You Can Access
                                 </h3>
-                                <ul className="space-y-2.5 text-sm text-slate-700 font-medium">
+                                <ul className="space-y-2.5 text-sm text-neutral-700 font-medium">
                                     <li>• Your original photos, PDFs, and documents</li>
                                     <li>• Your original filenames and file contents</li>
                                     <li>• Your Master Password (never stored anywhere)</li>
@@ -364,11 +371,14 @@ export default function Landing() {
                             </SpotlightCard>
                         </div>
 
-                        <div className="mt-6 p-4 sm:p-5 rounded-2xl bg-[#020617]/80 border border-slate-700/80 flex items-start gap-3">
-                            <ShieldAlert className="w-5 h-5 text-[#f1f5f9] shrink-0 mt-0.5" />
-                            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                                <strong className="text-[#f1f5f9]">Important Master Password Notice:</strong> Before creating a Master Password in your Vault, remember that there is <strong className="text-[#f1f5f9]">no password recovery</strong>. If you forget your Master Password, your encrypted files are permanently inaccessible.
+                        <div className="mt-6 p-4 sm:p-5 rounded-2xl bg-[#0a0a0a]/80 border border-neutral-700/80 flex items-start gap-3">
+                            <ShieldAlert className="w-5 h-5 text-[#f5f5f5] shrink-0 mt-0.5" />
+                            <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
+                                <strong className="text-[#f5f5f5]">Important Master Password Notice:</strong> Before creating a Master Password in your Vault, remember that there is <strong className="text-[#f5f5f5]">no password recovery</strong>. If you forget your Master Password, your encrypted files are permanently inaccessible.
                             </p>
+                        </div>
+                        <div className="mt-8 pt-6 border-t border-neutral-800/80 opacity-65">
+                            <NetworkMeshSVG />
                         </div>
                     </div>
                 </Reveal>
@@ -378,15 +388,15 @@ export default function Landing() {
             <section id="faq" className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pb-20 sm:pb-28">
                 <Reveal>
                     <div className="text-center mb-12">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-400 mb-3">FAQ</p>
-                        <h2 className="font-display text-3xl sm:text-5xl uppercase text-[#f1f5f9] mb-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-neutral-400 mb-3">FAQ</p>
+                        <h2 className="font-display text-3xl sm:text-5xl uppercase text-[#f5f5f5] mb-3">
                             Questions &amp; Answers
                         </h2>
-                        <p className="text-slate-400 text-sm sm:text-base">Everything you need to know about zero-knowledge storage.</p>
+                        <p className="text-neutral-400 text-sm sm:text-base">Everything you need to know about zero-knowledge storage.</p>
                     </div>
                 </Reveal>
 
-                <div className="divide-y divide-slate-800 border-y border-slate-800">
+                <div className="divide-y divide-neutral-800 border-y border-neutral-800">
                     {FAQ_ITEMS.map((item, idx) => {
                         const isOpen = openFaq === idx;
                         return (
@@ -396,13 +406,13 @@ export default function Landing() {
                                     onClick={() => setOpenFaq(isOpen ? null : idx)}
                                     className="w-full py-5 sm:py-6 text-left flex items-center justify-between gap-4 group"
                                 >
-                                    <span className="font-semibold text-sm sm:text-base text-[#f1f5f9] group-hover:translate-x-1 transition-transform">
+                                    <span className="font-semibold text-sm sm:text-base text-[#f5f5f5] group-hover:translate-x-1 transition-transform">
                                         {item.q}
                                     </span>
                                     <motion.span
                                         animate={{ rotate: isOpen ? 45 : 0 }}
                                         transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
-                                        className="w-8 h-8 rounded-full border border-slate-700 flex items-center justify-center shrink-0 text-slate-300 group-hover:border-[#f1f5f9] group-hover:text-[#f1f5f9] transition-colors"
+                                        className="w-8 h-8 rounded-full border border-neutral-700 flex items-center justify-center shrink-0 text-neutral-300 group-hover:border-[#f5f5f5] group-hover:text-[#f5f5f5] transition-colors"
                                     >
                                         <Plus className="w-4 h-4" />
                                     </motion.span>
@@ -417,7 +427,7 @@ export default function Landing() {
                                             transition={{ duration: 0.3, ease: EDITORIAL_EASE }}
                                             className="overflow-hidden"
                                         >
-                                            <div className="pb-6 text-xs sm:text-sm text-slate-400 leading-relaxed max-w-3xl">
+                                            <div className="pb-6 text-xs sm:text-sm text-neutral-400 leading-relaxed max-w-3xl">
                                                 {item.a}
                                             </div>
                                         </motion.div>
@@ -429,11 +439,16 @@ export default function Landing() {
                 </div>
             </section>
 
-            {/* Closing CTA Band (Inverted Bone Editorial Banner) */}
-            <section className="relative z-10 bg-[#f1f5f9] text-[#020617] border-t border-slate-300">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-24 flex flex-col lg:flex-row items-start lg:items-end justify-between gap-8">
+            {/* Closing CTA Band (Inverted White Editorial Banner) */}
+            <section className="relative z-10 overflow-hidden bg-[#f5f5f5] text-[#0a0a0a] border-t border-neutral-300">
+                <CipherRingSVG
+                    inverted
+                    size={420}
+                    className="hidden md:block absolute -left-28 top-1/2 -translate-y-1/2 opacity-15"
+                />
+                <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-24 flex flex-col lg:flex-row items-start lg:items-end justify-between gap-8">
                     <Reveal>
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-slate-600 mb-3">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-neutral-600 mb-3">
                             Ready When You Are
                         </p>
                         <h2 className="font-display text-4xl sm:text-6xl md:text-7xl uppercase leading-[0.9]">
@@ -441,12 +456,12 @@ export default function Landing() {
                         </h2>
                     </Reveal>
                     <Reveal delay={0.1} className="flex flex-col sm:items-end gap-4">
-                        <p className="text-slate-600 text-sm sm:text-base max-w-sm lg:text-right">
+                        <p className="text-neutral-600 text-sm sm:text-base max-w-sm lg:text-right">
                             Create a zero-knowledge vault in seconds and keep full cryptographic ownership of your files.
                         </p>
                         <Link
                             to={currentUser ? "/vault" : "/signup"}
-                            className="sv-btn-wipe group inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#020617] text-[#f1f5f9] font-semibold transition-transform hover:-translate-y-0.5 shrink-0"
+                            className="sv-btn-wipe group inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#0a0a0a] text-[#f5f5f5] font-semibold transition-transform hover:-translate-y-0.5 shrink-0"
                         >
                             {currentUser ? "Open My Vault" : "Create Free Account"}
                             <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
@@ -456,19 +471,19 @@ export default function Landing() {
             </section>
 
             {/* Footer */}
-            <footer className="relative z-10 border-t border-slate-800 bg-[#020617]">
+            <footer className="relative z-10 border-t border-neutral-800 bg-[#0a0a0a]">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
                     <div className="flex items-center gap-2.5">
-                        <Shield className="w-4 h-4 text-[#f1f5f9]" />
-                        <span className="text-xs uppercase tracking-[0.22em] text-slate-400 font-semibold">
+                        <Shield className="w-4 h-4 text-[#f5f5f5]" />
+                        <span className="text-xs uppercase tracking-[0.22em] text-neutral-400 font-semibold">
                             SecureVault &copy; 2026
                         </span>
                     </div>
-                    <div className="flex gap-6 text-xs uppercase tracking-[0.16em] text-slate-400 font-medium">
-                        <button type="button" onClick={() => setLegalModal('privacy')} className="hover:text-[#f1f5f9] transition-colors">
+                    <div className="flex gap-6 text-xs uppercase tracking-[0.16em] text-neutral-400 font-medium">
+                        <button type="button" onClick={() => setLegalModal('privacy')} className="hover:text-[#f5f5f5] transition-colors">
                             Privacy Notice
                         </button>
-                        <button type="button" onClick={() => setLegalModal('terms')} className="hover:text-[#f1f5f9] transition-colors">
+                        <button type="button" onClick={() => setLegalModal('terms')} className="hover:text-[#f5f5f5] transition-colors">
                             Terms &amp; Responsibility
                         </button>
                     </div>
@@ -491,39 +506,39 @@ export default function Landing() {
                             exit={{ opacity: 0, scale: 0.96, y: 12 }}
                             transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
                             onClick={(e) => e.stopPropagation()}
-                            className="bg-[#020617] border border-slate-700 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+                            className="bg-[#0a0a0a] border border-neutral-700 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
                         >
-                            <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between">
+                            <div className="p-4 sm:p-5 border-b border-neutral-800 flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
-                                    <FileText className="w-5 h-5 text-[#f1f5f9]" />
-                                    <h3 className="text-base sm:text-lg font-bold text-[#f1f5f9]">
+                                    <FileText className="w-5 h-5 text-[#f5f5f5]" />
+                                    <h3 className="text-base sm:text-lg font-bold text-[#f5f5f5]">
                                         {legalModal === 'privacy' ? 'Zero-Knowledge Privacy Notice' : 'Terms & User Responsibility'}
                                     </h3>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => setLegalModal(null)}
-                                    className="p-1.5 rounded-full text-slate-400 hover:text-[#f1f5f9] hover:bg-slate-800 transition-colors"
+                                    className="p-1.5 rounded-full text-neutral-400 hover:text-[#f5f5f5] hover:bg-neutral-800 transition-colors"
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
                             </div>
-                            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-neutral-300 leading-relaxed">
                                 <p>
-                                    <strong className="text-[#f1f5f9]">Zero-Knowledge Architecture:</strong> All files uploaded to SecureVault are encrypted on your device using AES-256-GCM before transmission. SecureVault cannot access, inspect, or decrypt any uploaded data.
+                                    <strong className="text-[#f5f5f5]">Zero-Knowledge Architecture:</strong> All files uploaded to SecureVault are encrypted on your device using AES-256-GCM before transmission. SecureVault cannot access, inspect, or decrypt any uploaded data.
                                 </p>
                                 <p>
-                                    <strong className="text-[#f1f5f9]">Sole User Responsibility:</strong> Only you can access your encrypted files, and you are solely responsible for the content you upload and for safeguarding your Master Password.
+                                    <strong className="text-[#f5f5f5]">Sole User Responsibility:</strong> Only you can access your encrypted files, and you are solely responsible for the content you upload and for safeguarding your Master Password.
                                 </p>
                                 <p>
-                                    <strong className="text-[#f1f5f9]">No Password Recovery:</strong> If you forget your Master Password, there is no way to retrieve or access your encrypted data.
+                                    <strong className="text-[#f5f5f5]">No Password Recovery:</strong> If you forget your Master Password, there is no way to retrieve or access your encrypted data.
                                 </p>
                             </div>
-                            <div className="p-4 border-t border-slate-800 flex justify-end">
+                            <div className="p-4 border-t border-neutral-800 flex justify-end">
                                 <button
                                     type="button"
                                     onClick={() => setLegalModal(null)}
-                                    className="px-5 py-2 rounded-full text-sm font-semibold bg-[#f1f5f9] text-[#020617] hover:bg-white transition-colors"
+                                    className="px-5 py-2 rounded-full text-sm font-semibold bg-[#f5f5f5] text-[#0a0a0a] hover:bg-white transition-colors"
                                 >
                                     Close
                                 </button>
