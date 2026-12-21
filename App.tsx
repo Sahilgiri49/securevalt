@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { Vault } from './components/Vault';
+import { EditorialGridBackdrop } from './components/ui/editorial-motion';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Landing from './pages/Landing';
@@ -41,9 +42,12 @@ export default function App() {
               path="/vault"
               element={
                 <PrivateRoute>
-                  <div className="min-h-screen bg-[#020617] text-[#f1f5f9] pb-20 overflow-x-hidden selection:bg-[#f1f5f9]/20 selection:text-[#f1f5f9]">
-                    <div className="w-full h-px bg-slate-800" />
-                    <Vault />
+                  <div className="min-h-screen bg-[#020617] text-[#f1f5f9] pb-20 overflow-x-hidden relative selection:bg-[#f1f5f9]/20 selection:text-[#f1f5f9]">
+                    <EditorialGridBackdrop subtle />
+                    <div className="w-full h-px bg-slate-800 relative z-10" />
+                    <div className="relative z-10">
+                      <Vault />
+                    </div>
                   </div>
                 </PrivateRoute>
               }

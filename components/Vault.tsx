@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { EDITORIAL_EASE, SpotlightCard } from './ui/editorial-motion';
 import {
   Lock, Unlock, Upload, Eye, EyeOff, RefreshCw, ShieldCheck, AlertTriangle, X, Camera,
   ShieldAlert, LogOut, Home, FileText, FileSpreadsheet, FileArchive, FileCode, FileImage,
@@ -643,11 +645,16 @@ export const Vault: React.FC = () => {
           </button>
         </div>
 
-        <div className="flex justify-center mb-2 sm:mb-4">
-          <div className="relative p-3 sm:p-4 bg-[#f1f5f9] text-[#020617] rounded-full shadow-lg">
+        <motion.div
+          initial={{ scale: 0.85, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
+          className="flex justify-center mb-2 sm:mb-4"
+        >
+          <div className="relative p-3 sm:p-4 bg-[#f1f5f9] text-[#020617] rounded-full shadow-[0_0_50px_-10px_rgba(241,245,249,0.28)]">
             <ShieldCheck className="w-9 h-9 sm:w-11 sm:h-11" />
           </div>
-        </div>
+        </motion.div>
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-400 mb-1">SecureVault</p>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#f1f5f9] tracking-tight">Privacy-Preserving Vault</h1>
@@ -713,30 +720,44 @@ export const Vault: React.FC = () => {
             <span>All Options</span>
           </button>
 
-          <div className="grid grid-cols-2 gap-2 flex-1 sm:flex-initial sm:min-w-[320px]">
+          <div className="grid grid-cols-2 gap-2 flex-1 sm:flex-initial sm:min-w-[320px] p-1 rounded-full bg-slate-950 border border-slate-800">
             <button
               type="button"
               onClick={() => handleSelectMode('store')}
-              className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+              className={`relative flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors ${
                 activeMode === 'store'
-                  ? 'bg-[#f1f5f9] text-[#020617] shadow'
-                  : 'bg-slate-900 text-slate-400 hover:text-[#f1f5f9] hover:bg-slate-800'
+                  ? 'text-[#020617]'
+                  : 'text-slate-400 hover:text-[#f1f5f9]'
               }`}
             >
-              <UploadCloud className="w-4 h-4" />
-              <span>Store Data</span>
+              {activeMode === 'store' && (
+                <motion.span
+                  layoutId="vaultModePill"
+                  transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                  className="absolute inset-0 rounded-full bg-[#f1f5f9]"
+                />
+              )}
+              <UploadCloud className="w-4 h-4 relative z-10" />
+              <span className="relative z-10">Store Data</span>
             </button>
             <button
               type="button"
               onClick={() => handleSelectMode('access')}
-              className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+              className={`relative flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors ${
                 activeMode === 'access'
-                  ? 'bg-[#f1f5f9] text-[#020617] shadow'
-                  : 'bg-slate-900 text-slate-400 hover:text-[#f1f5f9] hover:bg-slate-800'
+                  ? 'text-[#020617]'
+                  : 'text-slate-400 hover:text-[#f1f5f9]'
               }`}
             >
-              <FolderLock className="w-4 h-4" />
-              <span>Access ({records.length})</span>
+              {activeMode === 'access' && (
+                <motion.span
+                  layoutId="vaultModePill"
+                  transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                  className="absolute inset-0 rounded-full bg-[#f1f5f9]"
+                />
+              )}
+              <FolderLock className="w-4 h-4 relative z-10" />
+              <span className="relative z-10">Access ({records.length})</span>
             </button>
           </div>
         </div>
@@ -754,55 +775,58 @@ export const Vault: React.FC = () => {
 
           <div className="grid md:grid-cols-2 gap-4 sm:gap-6 max-w-4xl mx-auto">
             {/* Store Card */}
-            <button
-              type="button"
+            <SpotlightCard
               onClick={() => handleSelectMode('store')}
-              className="group text-left p-6 sm:p-8 rounded-3xl bg-slate-900/50 border border-slate-800 hover:border-[#f1f5f9]/60 hover:bg-slate-900 transition-all duration-200 flex flex-col justify-between gap-6"
+              className="cursor-pointer text-left p-6 sm:p-8 rounded-3xl bg-slate-900/60 backdrop-blur-md border border-slate-800 hover:border-[#f1f5f9]/60 transition-colors"
             >
-              <div className="space-y-4">
-                <div className="w-14 h-14 rounded-full bg-[#f1f5f9] text-[#020617] flex items-center justify-center group-hover:scale-105 transition-transform">
-                  <UploadCloud className="w-6 h-6" />
+              <div className="flex flex-col justify-between gap-8 h-full">
+                <div className="space-y-4">
+                  <div className="w-14 h-14 rounded-full bg-[#f1f5f9] text-[#020617] flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300">
+                    <UploadCloud className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-2xl font-black uppercase tracking-tight text-[#f1f5f9] mb-2">Store Data</h3>
+                    <p className="text-sm text-slate-400 leading-relaxed">
+                      Upload any file or snap a photo with your rear or front camera. Encrypted locally before leaving your device.
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-xl font-bold text-[#f1f5f9] mb-2">Store Data</h3>
-                  <p className="text-sm text-slate-400 leading-relaxed">
-                    Upload any file or snap a photo with your rear or front camera. Encrypted locally before leaving your device.
-                  </p>
+                <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#f1f5f9] group-hover:translate-x-1.5 transition-transform">
+                  <span>Upload or Capture</span>
+                  <span>→</span>
                 </div>
               </div>
-              <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#f1f5f9] group-hover:translate-x-1 transition-transform">
-                <span>Upload or Capture</span>
-                <span>→</span>
-              </div>
-            </button>
+            </SpotlightCard>
 
             {/* Access Card */}
-            <button
-              type="button"
+            <SpotlightCard
+              inverted
               onClick={() => handleSelectMode('access')}
-              className="group text-left p-6 sm:p-8 rounded-3xl bg-[#f1f5f9] text-[#020617] border border-slate-300 hover:bg-white transition-all duration-200 flex flex-col justify-between gap-6"
+              className="cursor-pointer text-left p-6 sm:p-8 rounded-3xl bg-[#f1f5f9] text-[#020617] border border-slate-300 hover:bg-white transition-colors"
             >
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="w-14 h-14 rounded-full bg-[#020617] text-[#f1f5f9] flex items-center justify-center group-hover:scale-105 transition-transform">
-                    <FolderLock className="w-6 h-6" />
+              <div className="flex flex-col justify-between gap-8 h-full">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="w-14 h-14 rounded-full bg-[#020617] text-[#f1f5f9] flex items-center justify-center group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-300">
+                      <FolderLock className="w-6 h-6" />
+                    </div>
+                    <span className="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-[#020617]/10 text-[#020617]">
+                      {records.length} {records.length === 1 ? 'File' : 'Files'}
+                    </span>
                   </div>
-                  <span className="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-[#020617]/10 text-[#020617]">
-                    {records.length} {records.length === 1 ? 'File' : 'Files'}
-                  </span>
+                  <div>
+                    <h3 className="text-2xl font-black uppercase tracking-tight text-[#020617] mb-2">Access Vault</h3>
+                    <p className="text-sm text-slate-700 leading-relaxed">
+                      View your encrypted files, unlock any item with your Master Password, and hide it again when done.
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-xl font-bold text-[#020617] mb-2">Access Vault</h3>
-                  <p className="text-sm text-slate-700 leading-relaxed">
-                    View your encrypted files, unlock any item with your Master Password, and hide it again when done.
-                  </p>
+                <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#020617] group-hover:translate-x-1.5 transition-transform">
+                  <span>Open Encrypted Vault</span>
+                  <span>→</span>
                 </div>
               </div>
-              <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#020617] group-hover:translate-x-1 transition-transform">
-                <span>Open Encrypted Vault</span>
-                <span>→</span>
-              </div>
-            </button>
+            </SpotlightCard>
           </div>
         </div>
       )}
