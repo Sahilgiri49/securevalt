@@ -6,7 +6,7 @@ import {
     LogOut, LogIn, KeyRound, UploadCloud, Unlock, ShieldAlert,
     Plus, FileText, X, ArrowUpRight
 } from 'lucide-react';
-import DatabaseWithRestApi from '../components/ui/database-with-rest-api';
+import CMYKPassPrint from '../components/ui/cmyk-pass-print';
 import PendulumWipeHero from '../components/ui/pendulum-wipe-hero';
 import {
     EDITORIAL_EASE,
@@ -270,16 +270,10 @@ export default function Landing() {
                         {/* Right: Architecture Visual */}
                         <Reveal delay={0.12} y={32} className="order-1 lg:order-2">
                             <motion.div
-                                whileHover={{ scale: 1.015 }}
+                                whileHover={{ scale: 1.01 }}
                                 transition={{ duration: 0.4, ease: EDITORIAL_EASE }}
-                                className="rounded-3xl border border-neutral-800 bg-[#0a0a0a] p-4 sm:p-8 overflow-hidden shadow-[0_30px_80px_-20px_rgba(10,10,10,0.55)]"
                             >
-                                <div className="flex justify-center transform scale-90 sm:scale-100 transition-transform">
-                                    <DatabaseWithRestApi
-                                        className="!bg-transparent"
-                                        lightColor="#f5f5f5"
-                                    />
-                                </div>
+                                <CMYKPassPrint videoSrc="/tempVideo.html" />
                             </motion.div>
                         </Reveal>
                     </div>
