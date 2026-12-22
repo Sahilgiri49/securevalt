@@ -16,7 +16,7 @@ export function ScrollProgressRule() {
     <motion.div
       aria-hidden="true"
       style={{ scaleX, transformOrigin: '0% 50%' }}
-      className="fixed top-0 left-0 right-0 h-[2px] bg-[#f5f5f5] mix-blend-difference z-[90] pointer-events-none"
+      className="fixed top-0 left-0 right-0 h-[2px] bg-[#ede8dd] mix-blend-difference z-[90] pointer-events-none"
     />
   );
 }
@@ -54,8 +54,8 @@ export function MarqueeStrip({ items, inverted = true, speedSeconds = 26 }: Marq
     <div
       className={`relative w-full overflow-hidden border-y select-none ${
         inverted
-          ? 'bg-[#f5f5f5] text-[#0a0a0a] border-neutral-300'
-          : 'bg-[#0a0a0a] text-[#f5f5f5] border-neutral-800'
+          ? 'bg-[#ede8dd] text-[#141414] border-[#d6cfc0]'
+          : 'bg-[#141414] text-[#ede8dd] border-neutral-800'
       }`}
       aria-hidden="true"
     >
@@ -138,7 +138,7 @@ export function EditorialGridBackdrop({ subtle = false }: { subtle?: boolean }) 
       <motion.div
         animate={{ opacity: [0.06, 0.14, 0.06], x: ['-10%', '10%', '-10%'] }}
         transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[500px] rounded-full bg-[#f5f5f5] blur-[140px]"
+        className="absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[500px] rounded-full bg-[#ede8dd] blur-[140px]"
       />
     </div>
   );

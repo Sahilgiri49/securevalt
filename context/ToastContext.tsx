@@ -101,31 +101,31 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     switch (type) {
       case 'success':
         return {
-          container: 'bg-[#f5f5f5] border-neutral-300 text-[#0a0a0a] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.7)]',
-          bar: 'bg-[#0a0a0a]',
-          closeBtn: 'hover:bg-[#0a0a0a]/10 text-[#0a0a0a]/60 hover:text-[#0a0a0a]',
-          icon: <CheckCircle2 className="w-5 h-5 text-[#0a0a0a] shrink-0 mt-0.5" />,
+          container: 'bg-[#ede8dd] border-neutral-300 text-[#141414] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.7)]',
+          bar: 'bg-[#141414]',
+          closeBtn: 'hover:bg-[#141414]/10 text-[#141414]/60 hover:text-[#141414]',
+          icon: <CheckCircle2 className="w-5 h-5 text-[#141414] shrink-0 mt-0.5" />,
         };
       case 'error':
         return {
-          container: 'bg-[#0a0a0a] border-red-500/60 text-[#f5f5f5] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)]',
+          container: 'bg-[#141414] border-red-500/60 text-[#ede8dd] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)]',
           bar: 'bg-red-500',
           closeBtn: 'hover:bg-white/10 text-white/60 hover:text-white',
           icon: <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />,
         };
       case 'warning':
         return {
-          container: 'bg-[#0a0a0a] border-amber-400/60 text-[#f5f5f5] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)]',
+          container: 'bg-[#141414] border-amber-400/60 text-[#ede8dd] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)]',
           bar: 'bg-amber-400',
           closeBtn: 'hover:bg-white/10 text-white/60 hover:text-white',
           icon: <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />,
         };
       default:
         return {
-          container: 'bg-[#0a0a0a] border-[#f5f5f5]/40 text-[#f5f5f5] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)]',
-          bar: 'bg-[#f5f5f5]',
+          container: 'bg-[#141414] border-[#ede8dd]/40 text-[#ede8dd] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.85)]',
+          bar: 'bg-[#ede8dd]',
           closeBtn: 'hover:bg-white/10 text-white/60 hover:text-white',
-          icon: <Info className="w-5 h-5 text-[#f5f5f5] shrink-0 mt-0.5" />,
+          icon: <Info className="w-5 h-5 text-[#ede8dd] shrink-0 mt-0.5" />,
         };
     }
   };

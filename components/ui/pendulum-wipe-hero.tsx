@@ -57,7 +57,7 @@ export type PendulumWipeHeroProps = {
 }
 
 const INK = "#141414"
-const BONE = "#ece7dd"
+const BONE = "#ede8dd"
 const CHARM =
   "https://cdn.21st.dev/assets/mirror/ba/ba8ebcd0963f7c93bb622357a14b028750429b87f91856132b81b8f7260508ef.webp"
 

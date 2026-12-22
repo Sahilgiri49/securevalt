@@ -154,7 +154,7 @@ export const CMYKPassPrint: React.FC<CMYKPassPrintProps> = ({
 
   return (
     <div
-      className={`relative rounded-3xl border border-neutral-800 bg-[#0a0a0a] p-3 sm:p-4 overflow-hidden shadow-[0_30px_80px_-20px_rgba(10,10,10,0.6)] ${className}`}
+      className={`relative rounded-3xl border border-neutral-800 bg-[#141414] p-3 sm:p-4 overflow-hidden shadow-[0_30px_80px_-20px_rgba(20,20,20,0.6)] ${className}`}
     >
       {/* Deterministic noise pass canvas */}
       <canvas
@@ -179,7 +179,7 @@ export const CMYKPassPrint: React.FC<CMYKPassPrintProps> = ({
       </div>
 
       {/* Embedded Explainer Video Stage */}
-      <div className="relative z-10 w-full aspect-video rounded-2xl overflow-hidden border border-neutral-800 bg-[#0A0A0A]">
+      <div className="relative z-10 w-full aspect-video rounded-2xl overflow-hidden border border-neutral-800 bg-[#141414]">
         {!loaded && (
           <div className="absolute inset-0 flex items-center justify-center text-xs font-mono text-neutral-400 animate-pulse">
             Loading Architecture Film...

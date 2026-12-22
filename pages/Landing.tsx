@@ -70,7 +70,7 @@ export default function Landing() {
     };
 
     return (
-        <div id="top" className="min-h-screen bg-[#0a0a0a] text-[#f5f5f5] overflow-x-hidden font-sans selection:bg-[#f5f5f5]/20 selection:text-[#f5f5f5]">
+        <div id="top" className="min-h-screen bg-[#141414] text-[#ede8dd] overflow-x-hidden font-sans selection:bg-[#ede8dd]/20 selection:text-[#ede8dd]">
             <ScrollProgressRule />
 
             {/* Interactive Pendulum Wipe Hero */}
@@ -78,8 +78,8 @@ export default function Landing() {
                 <PendulumWipeHero
                     height="100svh"
                     brand="SecureVault"
-                    inkColor="#0a0a0a"
-                    boneColor="#f5f5f5"
+                    inkColor="#141414"
+                    boneColor="#ede8dd"
                     charm="/vault-charm.svg"
                     links={[
                         { label: "How It Works", href: "#how-it-works" },
@@ -168,7 +168,7 @@ export default function Landing() {
                             <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-neutral-400 mb-3">
                                 Protocol — 04 Steps
                             </p>
-                            <h2 className="font-display text-3xl sm:text-5xl lg:text-6xl uppercase text-[#f5f5f5] leading-[0.94]">
+                            <h2 className="font-display text-3xl sm:text-5xl lg:text-6xl uppercase text-[#ede8dd] leading-[0.94]">
                                 How SecureVault Works
                             </h2>
                         </div>
@@ -206,15 +206,15 @@ export default function Landing() {
                         }
                     ].map((item, idx) => (
                         <Reveal key={item.step} delay={idx * 0.08}>
-                            <div className="sv-card-invert group relative overflow-hidden h-full p-6 sm:p-7 rounded-2xl bg-[#0a0a0a] border border-neutral-800 cursor-default">
+                            <div className="sv-card-invert group relative overflow-hidden h-full p-6 sm:p-7 rounded-2xl bg-[#141414] border border-neutral-800 cursor-default">
                                 <span
                                     aria-hidden="true"
-                                    className="sv-invert-ghost pointer-events-none select-none absolute -top-3 right-3 font-display text-7xl text-[#f5f5f5]/[0.05] transition-colors"
+                                    className="sv-invert-ghost pointer-events-none select-none absolute -top-3 right-3 font-display text-7xl text-[#ede8dd]/[0.05] transition-colors"
                                 >
                                     {item.step}
                                 </span>
                                 <div className="flex items-center justify-between mb-10 relative z-10">
-                                    <div className="sv-invert-badge w-11 h-11 rounded-full flex items-center justify-center bg-[#f5f5f5] text-[#0a0a0a] border border-[#f5f5f5] group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300">
+                                    <div className="sv-invert-badge w-11 h-11 rounded-full flex items-center justify-center bg-[#ede8dd] text-[#141414] border border-[#ede8dd] group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300">
                                         <item.icon className="w-5 h-5" />
                                     </div>
                                     <span className="sv-invert-muted text-[11px] font-mono tracking-[0.2em] text-neutral-500">STEP {item.step}</span>
@@ -228,7 +228,7 @@ export default function Landing() {
             </section>
 
             {/* Architecture Section (Inverted Bone Band for editorial duality) */}
-            <section id="security" className="relative z-10 bg-[#f5f5f5] text-[#0a0a0a] border-y border-neutral-300 overflow-hidden">
+            <section id="security" className="relative z-10 bg-[#ede8dd] text-[#141414] border-y border-neutral-300 overflow-hidden">
                 <div className="py-20 sm:py-28 px-4 sm:px-6 max-w-7xl mx-auto">
                     <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
                         {/* Left: Text Content */}
@@ -237,7 +237,7 @@ export default function Landing() {
                                 <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-neutral-600 mb-3">
                                     Architecture
                                 </p>
-                                <h2 className="font-display text-4xl sm:text-5xl md:text-6xl uppercase leading-[0.92] text-[#0a0a0a]">
+                                <h2 className="font-display text-4xl sm:text-5xl md:text-6xl uppercase leading-[0.92] text-[#141414]">
                                     Transparent<br />
                                     Security.<br />
                                     <span className="text-neutral-400">Zero Knowledge.</span>
@@ -257,7 +257,7 @@ export default function Landing() {
                                 ].map((item, i) => (
                                     <Reveal key={i} delay={0.14 + i * 0.08} y={16}>
                                         <div className="flex items-center gap-3 text-neutral-900 text-sm sm:text-base font-semibold">
-                                            <div className="w-6 h-6 rounded-full bg-[#0a0a0a] text-[#f5f5f5] flex items-center justify-center shrink-0">
+                                            <div className="w-6 h-6 rounded-full bg-[#141414] text-[#ede8dd] flex items-center justify-center shrink-0">
                                                 <CheckCircle className="w-3.5 h-3.5" />
                                             </div>
                                             <span>{item}</span>
@@ -304,9 +304,9 @@ export default function Landing() {
                         }
                     ].map((feature, i) => (
                         <Reveal key={i} delay={i * 0.09}>
-                            <div className="sv-card-invert group h-full p-7 sm:p-9 rounded-2xl bg-[#0a0a0a] border border-neutral-800 cursor-default">
+                            <div className="sv-card-invert group h-full p-7 sm:p-9 rounded-2xl bg-[#141414] border border-neutral-800 cursor-default">
                                 <div className="flex items-center justify-between mb-8">
-                                    <div className="sv-invert-badge w-12 h-12 rounded-full bg-neutral-900 border border-neutral-700 text-[#f5f5f5] flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
+                                    <div className="sv-invert-badge w-12 h-12 rounded-full bg-neutral-900 border border-neutral-700 text-[#ede8dd] flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-all duration-300">
                                         <feature.icon className="w-5 h-5" />
                                     </div>
                                     <span className="sv-invert-muted text-[11px] font-mono tracking-[0.2em] text-neutral-500">{feature.index} / 03</span>
@@ -332,7 +332,7 @@ export default function Landing() {
                                 <ShieldAlert className="w-3.5 h-3.5" />
                                 <span>Your Data, Your Responsibility</span>
                             </p>
-                            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl uppercase text-[#f5f5f5] mb-4 leading-[0.94]">
+                            <h2 className="font-display text-3xl sm:text-4xl md:text-5xl uppercase text-[#ede8dd] mb-4 leading-[0.94]">
                                 What We See vs.<br />What Only You Access
                             </h2>
                             <p className="text-neutral-400 text-sm sm:text-base leading-relaxed">
@@ -341,7 +341,7 @@ export default function Landing() {
                         </div>
 
                         <div className="grid md:grid-cols-2 gap-6">
-                            <SpotlightCard className="p-7 rounded-2xl bg-[#0a0a0a] border border-neutral-800">
+                            <SpotlightCard className="p-7 rounded-2xl bg-[#141414] border border-neutral-800">
                                 <h3 className="text-sm font-bold uppercase tracking-[0.16em] text-neutral-300 flex items-center gap-2 mb-4">
                                     <Eye className="w-4 h-4 text-neutral-400" />
                                     What the Network Sees
@@ -352,7 +352,7 @@ export default function Landing() {
                                     <li>• Your anonymous Isolated User Key</li>
                                 </ul>
                             </SpotlightCard>
-                            <SpotlightCard inverted className="p-7 rounded-2xl bg-[#f5f5f5] text-[#0a0a0a] border border-neutral-300">
+                            <SpotlightCard inverted className="p-7 rounded-2xl bg-[#ede8dd] text-[#141414] border border-neutral-300">
                                 <h3 className="text-sm font-bold uppercase tracking-[0.16em] flex items-center gap-2 mb-4">
                                     <Lock className="w-4 h-4" />
                                     What Only You Can Access
@@ -365,10 +365,10 @@ export default function Landing() {
                             </SpotlightCard>
                         </div>
 
-                        <div className="mt-6 p-4 sm:p-5 rounded-2xl bg-[#0a0a0a]/80 border border-neutral-700/80 flex items-start gap-3">
-                            <ShieldAlert className="w-5 h-5 text-[#f5f5f5] shrink-0 mt-0.5" />
+                        <div className="mt-6 p-4 sm:p-5 rounded-2xl bg-[#141414]/80 border border-neutral-700/80 flex items-start gap-3">
+                            <ShieldAlert className="w-5 h-5 text-[#ede8dd] shrink-0 mt-0.5" />
                             <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-                                <strong className="text-[#f5f5f5]">Important Master Password Notice:</strong> Before creating a Master Password in your Vault, remember that there is <strong className="text-[#f5f5f5]">no password recovery</strong>. If you forget your Master Password, your encrypted files are permanently inaccessible.
+                                <strong className="text-[#ede8dd]">Important Master Password Notice:</strong> Before creating a Master Password in your Vault, remember that there is <strong className="text-[#ede8dd]">no password recovery</strong>. If you forget your Master Password, your encrypted files are permanently inaccessible.
                             </p>
                         </div>
                         <div className="mt-8 pt-6 border-t border-neutral-800/80 opacity-65">
@@ -383,7 +383,7 @@ export default function Landing() {
                 <Reveal>
                     <div className="text-center mb-12">
                         <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-neutral-400 mb-3">FAQ</p>
-                        <h2 className="font-display text-3xl sm:text-5xl uppercase text-[#f5f5f5] mb-3">
+                        <h2 className="font-display text-3xl sm:text-5xl uppercase text-[#ede8dd] mb-3">
                             Questions &amp; Answers
                         </h2>
                         <p className="text-neutral-400 text-sm sm:text-base">Everything you need to know about zero-knowledge storage.</p>
@@ -400,13 +400,13 @@ export default function Landing() {
                                     onClick={() => setOpenFaq(isOpen ? null : idx)}
                                     className="w-full py-5 sm:py-6 text-left flex items-center justify-between gap-4 group"
                                 >
-                                    <span className="font-semibold text-sm sm:text-base text-[#f5f5f5] group-hover:translate-x-1 transition-transform">
+                                    <span className="font-semibold text-sm sm:text-base text-[#ede8dd] group-hover:translate-x-1 transition-transform">
                                         {item.q}
                                     </span>
                                     <motion.span
                                         animate={{ rotate: isOpen ? 45 : 0 }}
                                         transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
-                                        className="w-8 h-8 rounded-full border border-neutral-700 flex items-center justify-center shrink-0 text-neutral-300 group-hover:border-[#f5f5f5] group-hover:text-[#f5f5f5] transition-colors"
+                                        className="w-8 h-8 rounded-full border border-neutral-700 flex items-center justify-center shrink-0 text-neutral-300 group-hover:border-[#ede8dd] group-hover:text-[#ede8dd] transition-colors"
                                     >
                                         <Plus className="w-4 h-4" />
                                     </motion.span>
@@ -434,7 +434,7 @@ export default function Landing() {
             </section>
 
             {/* Closing CTA Band (Inverted White Editorial Banner) */}
-            <section className="relative z-10 overflow-hidden bg-[#f5f5f5] text-[#0a0a0a] border-t border-neutral-300">
+            <section className="relative z-10 overflow-hidden bg-[#ede8dd] text-[#141414] border-t border-neutral-300">
                 <CipherRingSVG
                     inverted
                     size={420}
@@ -455,7 +455,7 @@ export default function Landing() {
                         </p>
                         <Link
                             to={currentUser ? "/vault" : "/signup"}
-                            className="sv-btn-wipe group inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#0a0a0a] text-[#f5f5f5] font-semibold transition-transform hover:-translate-y-0.5 shrink-0"
+                            className="sv-btn-wipe group inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-[#141414] text-[#ede8dd] font-semibold transition-transform hover:-translate-y-0.5 shrink-0"
                         >
                             {currentUser ? "Open My Vault" : "Create Free Account"}
                             <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
@@ -465,19 +465,19 @@ export default function Landing() {
             </section>
 
             {/* Footer */}
-            <footer className="relative z-10 border-t border-neutral-800 bg-[#0a0a0a]">
+            <footer className="relative z-10 border-t border-neutral-800 bg-[#141414]">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
                     <div className="flex items-center gap-2.5">
-                        <Shield className="w-4 h-4 text-[#f5f5f5]" />
+                        <Shield className="w-4 h-4 text-[#ede8dd]" />
                         <span className="text-xs uppercase tracking-[0.22em] text-neutral-400 font-semibold">
                             SecureVault &copy; 2026
                         </span>
                     </div>
                     <div className="flex gap-6 text-xs uppercase tracking-[0.16em] text-neutral-400 font-medium">
-                        <button type="button" onClick={() => setLegalModal('privacy')} className="hover:text-[#f5f5f5] transition-colors">
+                        <button type="button" onClick={() => setLegalModal('privacy')} className="hover:text-[#ede8dd] transition-colors">
                             Privacy Notice
                         </button>
-                        <button type="button" onClick={() => setLegalModal('terms')} className="hover:text-[#f5f5f5] transition-colors">
+                        <button type="button" onClick={() => setLegalModal('terms')} className="hover:text-[#ede8dd] transition-colors">
                             Terms &amp; Responsibility
                         </button>
                     </div>
@@ -500,39 +500,39 @@ export default function Landing() {
                             exit={{ opacity: 0, scale: 0.96, y: 12 }}
                             transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
                             onClick={(e) => e.stopPropagation()}
-                            className="bg-[#0a0a0a] border border-neutral-700 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+                            className="bg-[#141414] border border-neutral-700 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
                         >
                             <div className="p-4 sm:p-5 border-b border-neutral-800 flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
-                                    <FileText className="w-5 h-5 text-[#f5f5f5]" />
-                                    <h3 className="text-base sm:text-lg font-bold text-[#f5f5f5]">
+                                    <FileText className="w-5 h-5 text-[#ede8dd]" />
+                                    <h3 className="text-base sm:text-lg font-bold text-[#ede8dd]">
                                         {legalModal === 'privacy' ? 'Zero-Knowledge Privacy Notice' : 'Terms & User Responsibility'}
                                     </h3>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => setLegalModal(null)}
-                                    className="p-1.5 rounded-full text-neutral-400 hover:text-[#f5f5f5] hover:bg-neutral-800 transition-colors"
+                                    className="p-1.5 rounded-full text-neutral-400 hover:text-[#ede8dd] hover:bg-neutral-800 transition-colors"
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
                             </div>
                             <div className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-neutral-300 leading-relaxed">
                                 <p>
-                                    <strong className="text-[#f5f5f5]">Zero-Knowledge Architecture:</strong> All files uploaded to SecureVault are encrypted on your device using AES-256-GCM before transmission. SecureVault cannot access, inspect, or decrypt any uploaded data.
+                                    <strong className="text-[#ede8dd]">Zero-Knowledge Architecture:</strong> All files uploaded to SecureVault are encrypted on your device using AES-256-GCM before transmission. SecureVault cannot access, inspect, or decrypt any uploaded data.
                                 </p>
                                 <p>
-                                    <strong className="text-[#f5f5f5]">Sole User Responsibility:</strong> Only you can access your encrypted files, and you are solely responsible for the content you upload and for safeguarding your Master Password.
+                                    <strong className="text-[#ede8dd]">Sole User Responsibility:</strong> Only you can access your encrypted files, and you are solely responsible for the content you upload and for safeguarding your Master Password.
                                 </p>
                                 <p>
-                                    <strong className="text-[#f5f5f5]">No Password Recovery:</strong> If you forget your Master Password, there is no way to retrieve or access your encrypted data.
+                                    <strong className="text-[#ede8dd]">No Password Recovery:</strong> If you forget your Master Password, there is no way to retrieve or access your encrypted data.
                                 </p>
                             </div>
                             <div className="p-4 border-t border-neutral-800 flex justify-end">
                                 <button
                                     type="button"
                                     onClick={() => setLegalModal(null)}
-                                    className="px-5 py-2 rounded-full text-sm font-semibold bg-[#f5f5f5] text-[#0a0a0a] hover:bg-white transition-colors"
+                                    className="px-5 py-2 rounded-full text-sm font-semibold bg-[#ede8dd] text-[#141414] hover:bg-white transition-colors"
                                 >
                                     Close
                                 </button>

@@ -632,9 +632,9 @@ export const Vault: React.FC = () => {
         <div className="flex items-center justify-end gap-2 sm:gap-3 sm:absolute sm:top-4 sm:right-0">
           <Link
             to="/"
-            className="group flex items-center space-x-1.5 sm:space-x-2 px-3.5 sm:px-4 py-2 bg-neutral-900/70 backdrop-blur-md hover:bg-neutral-800 hover:text-[#f5f5f5] text-neutral-300 rounded-full transition-all duration-200 text-xs sm:text-sm font-semibold border border-neutral-800 hover:border-neutral-600"
+            className="group flex items-center space-x-1.5 sm:space-x-2 px-3.5 sm:px-4 py-2 bg-neutral-900/70 backdrop-blur-md hover:bg-neutral-800 hover:text-[#ede8dd] text-neutral-300 rounded-full transition-all duration-200 text-xs sm:text-sm font-semibold border border-neutral-800 hover:border-neutral-600"
           >
-            <Home className="w-4 h-4 text-neutral-400 group-hover:text-[#f5f5f5] transition-colors" />
+            <Home className="w-4 h-4 text-neutral-400 group-hover:text-[#ede8dd] transition-colors" />
             <span>Home</span>
           </Link>
           <button
@@ -652,13 +652,13 @@ export const Vault: React.FC = () => {
           transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
           className="relative flex justify-center items-center mb-2 sm:mb-4 py-2"
         >
-          <div className="relative z-10 p-3.5 sm:p-4 bg-[#f5f5f5] text-[#0a0a0a] rounded-full shadow-[0_0_60px_-10px_rgba(255,255,255,0.3)]">
+          <div className="relative z-10 p-3.5 sm:p-4 bg-[#ede8dd] text-[#141414] rounded-full shadow-[0_0_60px_-10px_rgba(255,255,255,0.3)]">
             <ShieldCheck className="w-9 h-9 sm:w-11 sm:h-11" />
           </div>
         </motion.div>
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-neutral-400 mb-1">SecureVault</p>
-          <h1 className="font-display text-2xl sm:text-4xl uppercase text-[#f5f5f5]">Privacy-Preserving Vault</h1>
+          <h1 className="font-display text-2xl sm:text-4xl uppercase text-[#ede8dd]">Privacy-Preserving Vault</h1>
           <p className="text-neutral-400 mt-1.5 sm:mt-2 max-w-xl mx-auto text-xs sm:text-sm">
             End-to-End Encrypted Storage. Zero-Knowledge Architecture.
           </p>
@@ -667,16 +667,16 @@ export const Vault: React.FC = () => {
               <div className="inline-flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-2xl sm:rounded-full bg-neutral-900/90 border border-neutral-700 backdrop-blur shadow-inner max-w-full">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
                 <span className="text-[11px] sm:text-xs text-neutral-400">Isolated Key:</span>
-                <span className="text-[11px] sm:text-xs font-mono font-bold text-[#f5f5f5] tracking-wider truncate max-w-[130px] sm:max-w-none">{userKey}</span>
+                <span className="text-[11px] sm:text-xs font-mono font-bold text-[#ede8dd] tracking-wider truncate max-w-[130px] sm:max-w-none">{userKey}</span>
                 <button
                   type="button"
                   onClick={copyUserKey}
-                  className="p-1 hover:bg-neutral-800 rounded text-neutral-400 hover:text-[#f5f5f5] transition-colors"
+                  className="p-1 hover:bg-neutral-800 rounded text-neutral-400 hover:text-[#ede8dd] transition-colors"
                   title="Copy isolated user key"
                 >
                   {copiedKey ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
-                <span className="text-[10px] bg-[#f5f5f5] text-[#0a0a0a] font-semibold px-2 py-0.5 rounded-full">
+                <span className="text-[10px] bg-[#ede8dd] text-[#141414] font-semibold px-2 py-0.5 rounded-full">
                   Zero PII
                 </span>
               </div>
@@ -727,15 +727,15 @@ export const Vault: React.FC = () => {
               onClick={() => handleSelectMode('store')}
               className={`relative flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors ${
                 activeMode === 'store'
-                  ? 'text-[#0a0a0a]'
-                  : 'text-neutral-400 hover:text-[#f5f5f5]'
+                  ? 'text-[#141414]'
+                  : 'text-neutral-400 hover:text-[#ede8dd]'
               }`}
             >
               {activeMode === 'store' && (
                 <motion.span
                   layoutId="vaultModePill"
                   transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                  className="absolute inset-0 rounded-full bg-[#f5f5f5]"
+                  className="absolute inset-0 rounded-full bg-[#ede8dd]"
                 />
               )}
               <UploadCloud className="w-4 h-4 relative z-10" />
@@ -746,15 +746,15 @@ export const Vault: React.FC = () => {
               onClick={() => handleSelectMode('access')}
               className={`relative flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors ${
                 activeMode === 'access'
-                  ? 'text-[#0a0a0a]'
-                  : 'text-neutral-400 hover:text-[#f5f5f5]'
+                  ? 'text-[#141414]'
+                  : 'text-neutral-400 hover:text-[#ede8dd]'
               }`}
             >
               {activeMode === 'access' && (
                 <motion.span
                   layoutId="vaultModePill"
                   transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                  className="absolute inset-0 rounded-full bg-[#f5f5f5]"
+                  className="absolute inset-0 rounded-full bg-[#ede8dd]"
                 />
               )}
               <FolderLock className="w-4 h-4 relative z-10" />
@@ -783,22 +783,22 @@ export const Vault: React.FC = () => {
             {/* Store Card */}
             <SpotlightCard
               onClick={() => handleSelectMode('store')}
-              className="cursor-pointer text-left p-6 sm:p-8 rounded-3xl bg-[#0a0a0a] backdrop-blur-md border border-neutral-800 hover:border-white transition-colors"
+              className="cursor-pointer text-left p-6 sm:p-8 rounded-3xl bg-[#141414] backdrop-blur-md border border-neutral-800 hover:border-white transition-colors"
             >
               <CornerCrosshair className="absolute top-4 right-4" />
               <div className="flex flex-col justify-between gap-8 h-full">
                 <div className="space-y-4">
-                  <div className="w-14 h-14 rounded-full bg-[#f5f5f5] text-[#0a0a0a] flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300">
+                  <div className="w-14 h-14 rounded-full bg-[#ede8dd] text-[#141414] flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-transform duration-300">
                     <UploadCloud className="w-6 h-6" />
                   </div>
                   <div>
-                    <h3 className="text-2xl font-black uppercase tracking-tight text-[#f5f5f5] mb-2">Store Data</h3>
+                    <h3 className="text-2xl font-black uppercase tracking-tight text-[#ede8dd] mb-2">Store Data</h3>
                     <p className="text-sm text-neutral-400 leading-relaxed">
                       Upload any file or snap a photo with your rear or front camera. Encrypted locally before leaving your device.
                     </p>
                   </div>
                 </div>
-                <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#f5f5f5] group-hover:translate-x-1.5 transition-transform">
+                <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#ede8dd] group-hover:translate-x-1.5 transition-transform">
                   <span>Upload or Capture</span>
                   <span>→</span>
                 </div>
@@ -809,27 +809,27 @@ export const Vault: React.FC = () => {
             <SpotlightCard
               inverted
               onClick={() => handleSelectMode('access')}
-              className="cursor-pointer text-left p-6 sm:p-8 rounded-3xl bg-[#f5f5f5] text-[#0a0a0a] border border-neutral-300 hover:bg-white transition-colors"
+              className="cursor-pointer text-left p-6 sm:p-8 rounded-3xl bg-[#ede8dd] text-[#141414] border border-neutral-300 hover:bg-white transition-colors"
             >
               <CornerCrosshair inverted className="absolute top-4 right-4" />
               <div className="flex flex-col justify-between gap-8 h-full">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className="w-14 h-14 rounded-full bg-[#0a0a0a] text-[#f5f5f5] flex items-center justify-center group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-300">
+                    <div className="w-14 h-14 rounded-full bg-[#141414] text-[#ede8dd] flex items-center justify-center group-hover:scale-110 group-hover:-rotate-6 transition-transform duration-300">
                       <FolderLock className="w-6 h-6" />
                     </div>
-                    <span className="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-[#0a0a0a]/10 text-[#0a0a0a]">
+                    <span className="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-[#141414]/10 text-[#141414]">
                       {records.length} {records.length === 1 ? 'File' : 'Files'}
                     </span>
                   </div>
                   <div>
-                    <h3 className="text-2xl font-black uppercase tracking-tight text-[#0a0a0a] mb-2">Access Vault</h3>
+                    <h3 className="text-2xl font-black uppercase tracking-tight text-[#141414] mb-2">Access Vault</h3>
                     <p className="text-sm text-neutral-700 leading-relaxed">
                       View your encrypted files, unlock any item with your Master Password, and hide it again when done.
                     </p>
                   </div>
                 </div>
-                <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#0a0a0a] group-hover:translate-x-1.5 transition-transform">
+                <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#141414] group-hover:translate-x-1.5 transition-transform">
                   <span>Open Encrypted Vault</span>
                   <span>→</span>
                 </div>
@@ -848,24 +848,24 @@ export const Vault: React.FC = () => {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.38, ease: EDITORIAL_EASE }}
-          className="max-w-2xl mx-auto bg-[#0a0a0a]/90 backdrop-blur-xl border border-neutral-800 rounded-3xl p-5 sm:p-8 shadow-2xl space-y-6"
+          className="max-w-2xl mx-auto bg-[#141414]/90 backdrop-blur-xl border border-neutral-800 rounded-3xl p-5 sm:p-8 shadow-2xl space-y-6"
         >
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-neutral-400 mb-1">Encrypt &amp; Upload</p>
-              <h2 className="font-display text-xl sm:text-2xl uppercase text-[#f5f5f5]">Store New Data</h2>
+              <h2 className="font-display text-xl sm:text-2xl uppercase text-[#ede8dd]">Store New Data</h2>
               <p className="text-xs sm:text-sm text-neutral-400 mt-1">
                 Upload a file or capture an image. You will be asked for your Master Password when encrypting.
               </p>
             </div>
-            <span className="text-[11px] font-mono text-[#0a0a0a] bg-[#f5f5f5] font-semibold px-3 py-1 rounded-full shrink-0">
+            <span className="text-[11px] font-mono text-[#141414] bg-[#ede8dd] font-semibold px-3 py-1 rounded-full shrink-0">
               Max {MAX_FILE_SIZE_MB}MB
             </span>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
             <label className={`relative flex-1 cursor-pointer bg-neutral-950 border-2 border-dashed rounded-2xl min-h-[12rem] sm:h-48 transition-all group overflow-hidden
-                ${file ? 'border-[#f5f5f5] bg-neutral-950' : 'border-neutral-700 hover:border-[#f5f5f5]/70 hover:bg-neutral-900/60'}`}>
+                ${file ? 'border-[#ede8dd] bg-neutral-950' : 'border-neutral-700 hover:border-[#ede8dd]/70 hover:bg-neutral-900/60'}`}>
               <input
                 type="file"
                 className="hidden"
@@ -918,7 +918,7 @@ export const Vault: React.FC = () => {
                 })()
               ) : (
                 <div className="flex flex-col items-center justify-center h-full min-h-[12rem] p-4 space-y-2.5">
-                  <div className="p-3 bg-neutral-900 border border-neutral-700 rounded-full group-hover:bg-[#f5f5f5] group-hover:text-[#0a0a0a] transition-colors">
+                  <div className="p-3 bg-neutral-900 border border-neutral-700 rounded-full group-hover:bg-[#ede8dd] group-hover:text-[#141414] transition-colors">
                     <Upload className="w-6 h-6" />
                   </div>
                   <div className="text-center">
@@ -937,10 +937,10 @@ export const Vault: React.FC = () => {
             <button
               type="button"
               onClick={() => startCamera('environment')}
-              className="w-full sm:w-32 py-4 sm:py-0 bg-neutral-950 border-2 border-neutral-700 border-dashed rounded-2xl hover:border-[#f5f5f5] hover:bg-neutral-900 transition-all flex sm:flex-col items-center justify-center gap-3 sm:gap-2 group shrink-0"
+              className="w-full sm:w-32 py-4 sm:py-0 bg-neutral-950 border-2 border-neutral-700 border-dashed rounded-2xl hover:border-[#ede8dd] hover:bg-neutral-900 transition-all flex sm:flex-col items-center justify-center gap-3 sm:gap-2 group shrink-0"
               title="Capture photo using rear or front camera"
             >
-              <div className="p-2.5 bg-neutral-900 border border-neutral-700 rounded-full group-hover:bg-[#f5f5f5] group-hover:text-[#0a0a0a] transition-colors">
+              <div className="p-2.5 bg-neutral-900 border border-neutral-700 rounded-full group-hover:bg-[#ede8dd] group-hover:text-[#141414] transition-colors">
                 <Camera className="w-5 h-5" />
               </div>
               <div className="text-left sm:text-center">
@@ -977,7 +977,7 @@ export const Vault: React.FC = () => {
             className={`w-full py-4 rounded-full font-bold flex items-center justify-center space-x-2 transition-all transform active:scale-95
               ${!file
                 ? 'bg-neutral-800 text-neutral-500 cursor-not-allowed opacity-50'
-                : 'bg-[#f5f5f5] hover:bg-white text-[#0a0a0a]'}`}
+                : 'bg-[#ede8dd] hover:bg-[#e2dccf] text-[#141414]'}`}
           >
             {uploadStatus === VaultState.ENCRYPTING ? (
               <><RefreshCw className="w-5 h-5 animate-spin" /><span>Deriving Key & Encrypting...</span></>
@@ -1065,7 +1065,7 @@ export const Vault: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleSelectMode('store')}
-                className="sv-btn-wipe px-6 py-3 rounded-full bg-[#f5f5f5] hover:bg-white text-[#0a0a0a] text-sm font-bold transition-colors"
+                className="sv-btn-wipe px-6 py-3 rounded-full bg-[#ede8dd] hover:bg-[#e2dccf] text-[#141414] text-sm font-bold transition-colors"
               >
                 Store Data Now
               </button>
@@ -1088,7 +1088,7 @@ export const Vault: React.FC = () => {
                 return (
                   <div
                     key={record.id}
-                    className={`group bg-[#0a0a0a]/90 border border-neutral-800 rounded-2xl overflow-hidden hover:border-[#f5f5f5]/60 transition-all duration-300 hover:-translate-y-1 flex flex-col ${isCloudOnly ? 'opacity-70' : ''}`}
+                    className={`group bg-[#141414]/90 border border-neutral-800 rounded-2xl overflow-hidden hover:border-[#ede8dd]/60 transition-all duration-300 hover:-translate-y-1 flex flex-col ${isCloudOnly ? 'opacity-70' : ''}`}
                   >
                     {/* Visual Representation */}
                     <div
@@ -1129,7 +1129,7 @@ export const Vault: React.FC = () => {
                               </div>
                             ) : (
                               <>
-                                <div className="p-3 bg-neutral-900 rounded-full mb-3 border border-neutral-700 shadow-xl group-hover:bg-[#f5f5f5] group-hover:text-[#0a0a0a] group-hover:scale-110 transition-all duration-300">
+                                <div className="p-3 bg-neutral-900 rounded-full mb-3 border border-neutral-700 shadow-xl group-hover:bg-[#ede8dd] group-hover:text-[#141414] group-hover:scale-110 transition-all duration-300">
                                   <Lock className="w-8 h-8" />
                                 </div>
                                 <div className="flex items-center gap-1.5">
@@ -1203,7 +1203,7 @@ export const Vault: React.FC = () => {
                           className={`w-full py-2.5 text-sm font-bold rounded-full transition-all flex items-center justify-center space-x-2
                             ${isDecrypting
                               ? 'bg-neutral-800 text-neutral-500 cursor-wait'
-                              : 'bg-[#f5f5f5] hover:bg-white text-[#0a0a0a]'}`}
+                              : 'bg-[#ede8dd] hover:bg-[#e2dccf] text-[#141414]'}`}
                         >
                           {isDecrypting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Unlock className="w-4 h-4" />}
                           <span>{isDecrypting ? 'Decrypting...' : 'View / Decrypt'}</span>
@@ -1213,7 +1213,7 @@ export const Vault: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setViewingFileId(record.id)}
-                            className="flex-1 py-2 bg-[#f5f5f5] hover:bg-white text-[#0a0a0a] text-xs font-bold rounded-full flex items-center justify-center gap-1.5 transition-all"
+                            className="flex-1 py-2 bg-[#ede8dd] hover:bg-[#e2dccf] text-[#141414] text-xs font-bold rounded-full flex items-center justify-center gap-1.5 transition-all"
                           >
                             <Maximize2 className="w-3.5 h-3.5" />
                             <span>View</span>
@@ -1243,11 +1243,11 @@ export const Vault: React.FC = () => {
           <div className="bg-neutral-900 border border-neutral-700 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden animate-viewer-in">
             <div className="p-5 border-b border-neutral-800 flex items-center justify-between bg-neutral-900/90">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-full bg-[#f5f5f5] text-[#0a0a0a]">
+                <div className="p-2.5 rounded-full bg-[#ede8dd] text-[#141414]">
                   <KeyRound className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-display text-base sm:text-lg uppercase text-[#f5f5f5]">Create Master Password</h3>
+                  <h3 className="font-display text-base sm:text-lg uppercase text-[#ede8dd]">Create Master Password</h3>
                   <p className="text-xs text-neutral-400">One-time setup for your new vault</p>
                 </div>
               </div>
@@ -1346,7 +1346,7 @@ export const Vault: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-full text-sm font-semibold bg-[#f5f5f5] hover:bg-white text-[#0a0a0a] transition-colors"
+                  className="px-5 py-2.5 rounded-full text-sm font-semibold bg-[#ede8dd] hover:bg-[#e2dccf] text-[#141414] transition-colors"
                 >
                   Save Master Password
                 </button>
@@ -1362,11 +1362,11 @@ export const Vault: React.FC = () => {
           <div className="bg-neutral-900 border border-neutral-700 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden animate-viewer-in">
             <div className="p-5 border-b border-neutral-800 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-full bg-[#f5f5f5] text-[#0a0a0a]">
+                <div className="p-2.5 rounded-full bg-[#ede8dd] text-[#141414]">
                   <Lock className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-display text-base sm:text-lg uppercase text-[#f5f5f5]">Enter Master Password</h3>
+                  <h3 className="font-display text-base sm:text-lg uppercase text-[#ede8dd]">Enter Master Password</h3>
                   <p className="text-xs text-neutral-400">
                     {pendingAction.type === 'encrypt'
                       ? 'Required to encrypt and upload your file'
@@ -1434,7 +1434,7 @@ export const Vault: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-full text-sm font-semibold bg-[#f5f5f5] hover:bg-white text-[#0a0a0a] transition-colors"
+                  className="px-5 py-2.5 rounded-full text-sm font-semibold bg-[#ede8dd] hover:bg-[#e2dccf] text-[#141414] transition-colors"
                 >
                   {pendingAction.type === 'encrypt' ? 'Encrypt & Mint' : 'Unlock & View'}
                 </button>

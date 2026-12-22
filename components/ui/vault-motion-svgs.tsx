@@ -15,7 +15,7 @@ export function CipherRingSVG({
   className?: string;
   size?: number;
 }) {
-  const stroke = inverted ? '#0a0a0a' : '#ffffff';
+  const stroke = inverted ? '#141414' : '#ede8dd';
   const muted = inverted ? 'rgba(10,10,10,0.22)' : 'rgba(255,255,255,0.2)';
 
   return (
@@ -101,13 +101,13 @@ export function CipherRingSVG({
           strokeLinecap="round"
         />
         <rect x="178" y="196" width="44" height="32" rx="6" fill={stroke} />
-        <circle cx="200" cy="210" r="4" fill={inverted ? '#ffffff' : '#0a0a0a'} />
+        <circle cx="200" cy="210" r="4" fill={inverted ? '#ede8dd' : '#141414'} />
         <line
           x1="200"
           y1="213"
           x2="200"
           y2="220"
-          stroke={inverted ? '#ffffff' : '#0a0a0a'}
+          stroke={inverted ? '#ede8dd' : '#141414'}
           strokeWidth="3"
           strokeLinecap="round"
         />
@@ -127,7 +127,7 @@ export function NetworkMeshSVG({
   inverted?: boolean;
   className?: string;
 }) {
-  const stroke = inverted ? '#0a0a0a' : '#ffffff';
+  const stroke = inverted ? '#141414' : '#ede8dd';
   const nodes: [number, number][] = [
     [60, 80],
     [220, 40],
@@ -214,7 +214,7 @@ export function AnimatedKeyDrawSVG({
   className?: string;
   size?: number;
 }) {
-  const stroke = inverted ? '#0a0a0a' : '#ffffff';
+  const stroke = inverted ? '#141414' : '#ede8dd';
 
   return (
     <motion.svg
@@ -264,7 +264,7 @@ export function AnimatedKeyDrawSVG({
  * Subtle animated rotating architectural crosshair badge for corners of cards/sections.
  */
 export function CornerCrosshair({ inverted = false, className = '' }: { inverted?: boolean; className?: string }) {
-  const stroke = inverted ? '#0a0a0a' : '#ffffff';
+  const stroke = inverted ? '#141414' : '#ede8dd';
   return (
     <motion.svg
       viewBox="0 0 24 24"
