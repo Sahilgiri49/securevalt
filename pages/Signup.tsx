@@ -109,19 +109,19 @@ export default function Signup() {
     }
 
     return (
-        <div className="min-h-screen bg-[#0a0a0a] text-[#f5f5f5] grid lg:grid-cols-2 relative overflow-x-hidden font-sans selection:bg-[#f5f5f5]/20 selection:text-[#f5f5f5]">
+        <div className="min-h-screen bg-[#141414] text-[#ede8dd] grid lg:grid-cols-2 relative overflow-x-hidden font-sans selection:bg-[#ede8dd]/20 selection:text-[#ede8dd]">
             {/* Left Bone Editorial Panel (desktop) */}
             <motion.aside
                 initial={{ opacity: 0, x: -24 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.7, ease: EDITORIAL_EASE }}
-                className="hidden lg:flex flex-col justify-between bg-[#f5f5f5] text-[#0a0a0a] p-12 relative overflow-hidden border-r border-neutral-300"
+                className="hidden lg:flex flex-col justify-between bg-[#ede8dd] text-[#141414] p-12 relative overflow-hidden border-r border-neutral-300"
             >
                 <motion.div
                     aria-hidden="true"
                     animate={{ y: ['-100%', '200%'] }}
                     transition={{ duration: 10, repeat: Infinity, ease: 'linear' }}
-                    className="pointer-events-none absolute inset-x-0 h-40 bg-gradient-to-b from-transparent via-[#0a0a0a]/[0.04] to-transparent"
+                    className="pointer-events-none absolute inset-x-0 h-40 bg-gradient-to-b from-transparent via-[#141414]/[0.04] to-transparent"
                 />
 
                 {/* Rotating cryptographic dial watermark */}
@@ -174,15 +174,15 @@ export default function Signup() {
 
                 <div className="relative z-10 grid grid-cols-3 gap-4 pt-6 border-t border-neutral-300 text-xs">
                     <div>
-                        <div className="font-mono font-bold text-[#0a0a0a]">25 MB</div>
+                        <div className="font-mono font-bold text-[#141414]">25 MB</div>
                         <div className="text-neutral-500 mt-0.5">Per File</div>
                     </div>
                     <div>
-                        <div className="font-mono font-bold text-[#0a0a0a]">IPFS</div>
+                        <div className="font-mono font-bold text-[#141414]">IPFS</div>
                         <div className="text-neutral-500 mt-0.5">Decentralized</div>
                     </div>
                     <div>
-                        <div className="font-mono font-bold text-[#0a0a0a]">SHA-256</div>
+                        <div className="font-mono font-bold text-[#141414]">SHA-256</div>
                         <div className="text-neutral-500 mt-0.5">Hash Verified</div>
                     </div>
                 </div>
@@ -193,12 +193,12 @@ export default function Signup() {
                 <EditorialGridBackdrop subtle />
 
                 <header className="w-full px-5 sm:px-10 py-6 flex items-center justify-between relative z-10">
-                    <Link to="/" className="lg:hidden text-xs sm:text-sm font-bold tracking-[0.24em] uppercase text-[#f5f5f5]">
+                    <Link to="/" className="lg:hidden text-xs sm:text-sm font-bold tracking-[0.24em] uppercase text-[#ede8dd]">
                         SecureVault
                     </Link>
                     <Link
                         to="/"
-                        className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-neutral-400 hover:text-[#f5f5f5] transition-colors px-3 py-1.5 rounded-full hover:bg-neutral-900 ml-auto"
+                        className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-neutral-400 hover:text-[#ede8dd] transition-colors px-3 py-1.5 rounded-full hover:bg-neutral-900 ml-auto"
                     >
                         <ArrowLeft className="w-4 h-4" />
                         Back to Home
@@ -210,14 +210,14 @@ export default function Signup() {
                         initial={{ opacity: 0, y: 24, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ duration: 0.6, ease: EDITORIAL_EASE }}
-                        className="relative w-full max-w-md bg-[#0a0a0a]/95 backdrop-blur-xl rounded-3xl border border-neutral-800 p-6 sm:p-9 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.9)]"
+                        className="relative w-full max-w-md bg-[#141414]/95 backdrop-blur-xl rounded-3xl border border-neutral-800 p-6 sm:p-9 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.9)]"
                     >
                         <CornerCrosshair className="absolute top-4 left-4" />
                         <CornerCrosshair className="absolute top-4 right-4" />
                         <div className="flex flex-col items-center mb-6">
                             <AnimatedKeyDrawSVG size={68} className="mb-3" />
                             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-neutral-400 mb-1.5">Initialize</p>
-                            <h2 className="font-display text-2xl sm:text-3xl uppercase text-[#f5f5f5] mb-1">Create Account</h2>
+                            <h2 className="font-display text-2xl sm:text-3xl uppercase text-[#ede8dd] mb-1">Create Account</h2>
                             <p className="text-sm text-neutral-400">Set up your zero-knowledge vault</p>
                         </div>
 
@@ -252,7 +252,7 @@ export default function Signup() {
                                     <input
                                         type="email"
                                         required
-                                        className="w-full bg-neutral-950 border border-neutral-800 rounded-xl py-3 pl-10 pr-4 text-[#f5f5f5] placeholder:text-neutral-600 outline-none focus:border-[#f5f5f5] focus:ring-1 focus:ring-[#f5f5f5]/40 transition-all text-sm"
+                                        className="w-full bg-neutral-950 border border-neutral-800 rounded-xl py-3 pl-10 pr-4 text-[#ede8dd] placeholder:text-neutral-600 outline-none focus:border-[#ede8dd] focus:ring-1 focus:ring-[#ede8dd]/40 transition-all text-sm"
                                         placeholder="you@example.com"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
@@ -267,14 +267,14 @@ export default function Signup() {
                                     <input
                                         type="password"
                                         required
-                                        className="w-full bg-neutral-950 border border-neutral-800 rounded-xl py-3 pl-10 pr-10 text-[#f5f5f5] placeholder:text-neutral-600 outline-none focus:border-[#f5f5f5] focus:ring-1 focus:ring-[#f5f5f5]/40 transition-all text-sm"
+                                        className="w-full bg-neutral-950 border border-neutral-800 rounded-xl py-3 pl-10 pr-10 text-[#ede8dd] placeholder:text-neutral-600 outline-none focus:border-[#ede8dd] focus:ring-1 focus:ring-[#ede8dd]/40 transition-all text-sm"
                                         placeholder="Strong password"
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
                                     />
                                     <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
                                         {strength >= 5 ? (
-                                            <Check className="w-4 h-4 text-[#f5f5f5]" />
+                                            <Check className="w-4 h-4 text-[#ede8dd]" />
                                         ) : (
                                             <div className="text-xs text-neutral-500 font-mono">{strength}/5</div>
                                         )}
@@ -287,7 +287,7 @@ export default function Signup() {
                                         initial={false}
                                         animate={{ width: `${(strength / 5) * 100}%` }}
                                         transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
-                                        className="h-full bg-[#f5f5f5]"
+                                        className="h-full bg-[#ede8dd]"
                                     />
                                 </div>
 
@@ -296,7 +296,7 @@ export default function Signup() {
                                     {passwordRequirements.map((req) => (
                                         <div key={req.id} className="flex items-center gap-2 text-xs">
                                             {req.regex.test(password) ? (
-                                                <Check className="w-3 h-3 text-[#f5f5f5] shrink-0" />
+                                                <Check className="w-3 h-3 text-[#ede8dd] shrink-0" />
                                             ) : (
                                                 <X className="w-3 h-3 text-neutral-600 shrink-0" />
                                             )}
@@ -315,7 +315,7 @@ export default function Signup() {
                                     <input
                                         type="password"
                                         required
-                                        className="w-full bg-neutral-950 border border-neutral-800 rounded-xl py-3 pl-10 pr-4 text-[#f5f5f5] placeholder:text-neutral-600 outline-none focus:border-[#f5f5f5] focus:ring-1 focus:ring-[#f5f5f5]/40 transition-all text-sm"
+                                        className="w-full bg-neutral-950 border border-neutral-800 rounded-xl py-3 pl-10 pr-4 text-[#ede8dd] placeholder:text-neutral-600 outline-none focus:border-[#ede8dd] focus:ring-1 focus:ring-[#ede8dd]/40 transition-all text-sm"
                                         placeholder="Confirm password"
                                         value={confirmPassword}
                                         onChange={(e) => setConfirmPassword(e.target.value)}
@@ -326,9 +326,9 @@ export default function Signup() {
                             {/* Zero-Knowledge Notice & User Consent */}
                             <div className="p-3.5 rounded-xl bg-neutral-900/60 border border-neutral-800 space-y-2.5">
                                 <div className="flex items-start gap-2.5">
-                                    <ShieldAlert className="w-4 h-4 text-[#f5f5f5] shrink-0 mt-0.5" />
+                                    <ShieldAlert className="w-4 h-4 text-[#ede8dd] shrink-0 mt-0.5" />
                                     <p className="text-xs text-neutral-300 leading-relaxed">
-                                        <strong className="text-[#f5f5f5]">Zero-Knowledge &amp; Sole Responsibility:</strong> Your files are encrypted on your device. <strong className="text-[#f5f5f5]">We cannot view, access, or recover your uploaded data.</strong> Only you are responsible for your files and Master Password.
+                                        <strong className="text-[#ede8dd]">Zero-Knowledge &amp; Sole Responsibility:</strong> Your files are encrypted on your device. <strong className="text-[#ede8dd]">We cannot view, access, or recover your uploaded data.</strong> Only you are responsible for your files and Master Password.
                                     </p>
                                 </div>
 
@@ -337,14 +337,14 @@ export default function Signup() {
                                         type="checkbox"
                                         checked={acceptedTerms}
                                         onChange={(e) => setAcceptedTerms(e.target.checked)}
-                                        className="mt-0.5 w-4 h-4 rounded border-neutral-600 bg-neutral-950 accent-[#f5f5f5] shrink-0"
+                                        className="mt-0.5 w-4 h-4 rounded border-neutral-600 bg-neutral-950 accent-[#ede8dd] shrink-0"
                                     />
                                     <span className="text-xs text-neutral-300 leading-snug">
                                         I understand and agree to the{' '}
                                         <button
                                             type="button"
                                             onClick={() => setShowTermsModal(true)}
-                                            className="text-[#f5f5f5] underline underline-offset-2 font-medium hover:opacity-80"
+                                            className="text-[#ede8dd] underline underline-offset-2 font-medium hover:opacity-80"
                                         >
                                             Zero-Knowledge Terms &amp; Privacy Notice
                                         </button>
@@ -357,7 +357,7 @@ export default function Signup() {
                                 whileHover={{ y: -2 }}
                                 whileTap={{ scale: 0.98 }}
                                 disabled={loading}
-                                className="sv-btn-wipe w-full bg-[#f5f5f5] hover:bg-white text-[#0a0a0a] font-bold py-3.5 rounded-full transition-colors flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed mt-4"
+                                className="sv-btn-wipe w-full bg-[#ede8dd] hover:bg-[#e2dccf] text-[#141414] font-bold py-3.5 rounded-full transition-colors flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed mt-4"
                             >
                                 {loading ? 'Processing...' : 'Create Account'}
                                 {!loading && <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />}
@@ -375,7 +375,7 @@ export default function Signup() {
                             whileTap={{ scale: 0.98 }}
                             onClick={handleGoogleSignIn}
                             disabled={loading}
-                            className="w-full bg-transparent hover:bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-[#f5f5f5] font-medium py-3 rounded-full transition-colors flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                            className="w-full bg-transparent hover:bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-[#ede8dd] font-medium py-3 rounded-full transition-colors flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                         >
                             <svg className="w-4 h-4" viewBox="0 0 24 24">
                                 <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -388,7 +388,7 @@ export default function Signup() {
 
                         <div className="mt-6 text-center text-sm text-neutral-400">
                             Already have an account?{' '}
-                            <Link to="/login" className="text-[#f5f5f5] hover:underline font-semibold transition-colors">
+                            <Link to="/login" className="text-[#ede8dd] hover:underline font-semibold transition-colors">
                                 Sign In
                             </Link>
                         </div>
@@ -412,39 +412,39 @@ export default function Signup() {
                             exit={{ opacity: 0, scale: 0.96, y: 12 }}
                             transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
                             onClick={(e) => e.stopPropagation()}
-                            className="bg-[#0a0a0a] border border-neutral-700 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
+                            className="bg-[#141414] border border-neutral-700 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden"
                         >
                             <div className="p-4 sm:p-5 border-b border-neutral-800 flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
-                                    <FileText className="w-5 h-5 text-[#f5f5f5]" />
-                                    <h3 className="text-base sm:text-lg font-bold text-[#f5f5f5]">Zero-Knowledge Terms &amp; Privacy Notice</h3>
+                                    <FileText className="w-5 h-5 text-[#ede8dd]" />
+                                    <h3 className="text-base sm:text-lg font-bold text-[#ede8dd]">Zero-Knowledge Terms &amp; Privacy Notice</h3>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => setShowTermsModal(false)}
-                                    className="p-1.5 rounded-full text-neutral-400 hover:text-[#f5f5f5] hover:bg-neutral-800 transition-colors"
+                                    className="p-1.5 rounded-full text-neutral-400 hover:text-[#ede8dd] hover:bg-neutral-800 transition-colors"
                                 >
                                     <X className="w-5 h-5" />
                                 </button>
                             </div>
                             <div className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-neutral-300 leading-relaxed">
-                                <div className="p-3.5 rounded-xl bg-[#f5f5f5] text-[#0a0a0a]">
+                                <div className="p-3.5 rounded-xl bg-[#ede8dd] text-[#141414]">
                                     <strong>1. Complete Zero-Knowledge Privacy:</strong> Every file you upload is encrypted locally in your browser using AES-256-GCM before it ever touches our network, IPFS, or the blockchain.
                                 </div>
                                 <div>
-                                    <h4 className="font-semibold text-[#f5f5f5] mb-1">2. We Cannot Access Your Data</h4>
+                                    <h4 className="font-semibold text-[#ede8dd] mb-1">2. We Cannot Access Your Data</h4>
                                     <p className="text-neutral-400">
                                         SecureVault administrators, developers, and servers never receive your Master Password or unencrypted files. Even if legally compelled or technically inspected, your stored blobs are mathematically unreadable without your key.
                                     </p>
                                 </div>
                                 <div>
-                                    <h4 className="font-semibold text-[#f5f5f5] mb-1">3. User Responsibility &amp; No Recovery</h4>
+                                    <h4 className="font-semibold text-[#ede8dd] mb-1">3. User Responsibility &amp; No Recovery</h4>
                                     <p className="text-neutral-400">
-                                        You are solely responsible for the data you upload and for remembering your Master Password. <strong className="text-[#f5f5f5]">If you forget your Master Password, there is no password reset, no support override, and no way to retrieve or decrypt your files.</strong>
+                                        You are solely responsible for the data you upload and for remembering your Master Password. <strong className="text-[#ede8dd]">If you forget your Master Password, there is no password reset, no support override, and no way to retrieve or decrypt your files.</strong>
                                     </p>
                                 </div>
                                 <div>
-                                    <h4 className="font-semibold text-[#f5f5f5] mb-1">4. Lawful Use</h4>
+                                    <h4 className="font-semibold text-[#ede8dd] mb-1">4. Lawful Use</h4>
                                     <p className="text-neutral-400">
                                         You agree to use SecureVault only for lawful purposes and take full responsibility for all encrypted content stored under your isolated vault key.
                                     </p>
@@ -464,7 +464,7 @@ export default function Signup() {
                                         setAcceptedTerms(true);
                                         setShowTermsModal(false);
                                     }}
-                                    className="px-5 py-2 rounded-full text-sm font-semibold bg-[#f5f5f5] text-[#0a0a0a] hover:bg-white transition-colors"
+                                    className="px-5 py-2 rounded-full text-sm font-semibold bg-[#ede8dd] text-[#141414] hover:bg-white transition-colors"
                                 >
                                     I Understand &amp; Agree
                                 </button>

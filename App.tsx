@@ -50,7 +50,7 @@ function AnimatedRoutes() {
             path="/vault"
             element={
               <PrivateRoute>
-                <div className="min-h-screen bg-[#0a0a0a] text-[#f5f5f5] pb-20 overflow-x-hidden relative selection:bg-[#f5f5f5]/20 selection:text-[#f5f5f5]">
+                <div className="min-h-screen bg-[#141414] text-[#ede8dd] pb-20 overflow-x-hidden relative selection:bg-[#ede8dd]/20 selection:text-[#ede8dd]">
                   <EditorialGridBackdrop subtle />
                   <div className="w-full h-px bg-neutral-800 relative z-10" />
                   <div className="relative z-10">

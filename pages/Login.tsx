@@ -60,20 +60,20 @@ export default function Login() {
     }
 
     return (
-        <div className="min-h-screen bg-[#0a0a0a] text-[#f5f5f5] grid lg:grid-cols-2 relative overflow-x-hidden font-sans selection:bg-[#f5f5f5]/20 selection:text-[#f5f5f5]">
+        <div className="min-h-screen bg-[#141414] text-[#ede8dd] grid lg:grid-cols-2 relative overflow-x-hidden font-sans selection:bg-[#ede8dd]/20 selection:text-[#ede8dd]">
             {/* Left Bone Editorial Panel (desktop) */}
             <motion.aside
                 initial={{ opacity: 0, x: -24 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.7, ease: EDITORIAL_EASE }}
-                className="hidden lg:flex flex-col justify-between bg-[#f5f5f5] text-[#0a0a0a] p-12 relative overflow-hidden border-r border-neutral-300"
+                className="hidden lg:flex flex-col justify-between bg-[#ede8dd] text-[#141414] p-12 relative overflow-hidden border-r border-neutral-300"
             >
                 {/* Subtle animated diagonal sweep */}
                 <motion.div
                     aria-hidden="true"
                     animate={{ y: ['-100%', '200%'] }}
                     transition={{ duration: 10, repeat: Infinity, ease: 'linear' }}
-                    className="pointer-events-none absolute inset-x-0 h-40 bg-gradient-to-b from-transparent via-[#0a0a0a]/[0.04] to-transparent"
+                    className="pointer-events-none absolute inset-x-0 h-40 bg-gradient-to-b from-transparent via-[#141414]/[0.04] to-transparent"
                 />
 
                 {/* Rotating cryptographic dial watermark */}
@@ -126,15 +126,15 @@ export default function Login() {
 
                 <div className="relative z-10 grid grid-cols-3 gap-4 pt-6 border-t border-neutral-300 text-xs">
                     <div>
-                        <div className="font-mono font-bold text-[#0a0a0a]">AES-256</div>
+                        <div className="font-mono font-bold text-[#141414]">AES-256</div>
                         <div className="text-neutral-500 mt-0.5">GCM Cipher</div>
                     </div>
                     <div>
-                        <div className="font-mono font-bold text-[#0a0a0a]">600,000×</div>
+                        <div className="font-mono font-bold text-[#141414]">600,000×</div>
                         <div className="text-neutral-500 mt-0.5">PBKDF2 Rounds</div>
                     </div>
                     <div>
-                        <div className="font-mono font-bold text-[#0a0a0a]">0 PII</div>
+                        <div className="font-mono font-bold text-[#141414]">0 PII</div>
                         <div className="text-neutral-500 mt-0.5">Isolated Keys</div>
                     </div>
                 </div>
@@ -145,12 +145,12 @@ export default function Login() {
                 <EditorialGridBackdrop subtle />
 
                 <header className="w-full px-5 sm:px-10 py-6 flex items-center justify-between relative z-10">
-                    <Link to="/" className="lg:hidden text-xs sm:text-sm font-bold tracking-[0.24em] uppercase text-[#f5f5f5]">
+                    <Link to="/" className="lg:hidden text-xs sm:text-sm font-bold tracking-[0.24em] uppercase text-[#ede8dd]">
                         SecureVault
                     </Link>
                     <Link
                         to="/"
-                        className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-neutral-400 hover:text-[#f5f5f5] transition-colors px-3 py-1.5 rounded-full hover:bg-neutral-900 ml-auto"
+                        className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-neutral-400 hover:text-[#ede8dd] transition-colors px-3 py-1.5 rounded-full hover:bg-neutral-900 ml-auto"
                     >
                         <ArrowLeft className="w-4 h-4" />
                         Back to Home
@@ -162,14 +162,14 @@ export default function Login() {
                         initial={{ opacity: 0, y: 24, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         transition={{ duration: 0.6, ease: EDITORIAL_EASE }}
-                        className="relative w-full max-w-md bg-[#0a0a0a]/95 backdrop-blur-xl rounded-3xl border border-neutral-800 p-6 sm:p-9 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.9)]"
+                        className="relative w-full max-w-md bg-[#141414]/95 backdrop-blur-xl rounded-3xl border border-neutral-800 p-6 sm:p-9 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.9)]"
                     >
                         <CornerCrosshair className="absolute top-4 left-4" />
                         <CornerCrosshair className="absolute top-4 right-4" />
                         <div className="flex flex-col items-center mb-7">
                             <AnimatedKeyDrawSVG size={72} className="mb-3" />
                             <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-neutral-400 mb-1.5">Access</p>
-                            <h2 className="font-display text-2xl sm:text-3xl uppercase text-[#f5f5f5] mb-1">Welcome Back</h2>
+                            <h2 className="font-display text-2xl sm:text-3xl uppercase text-[#ede8dd] mb-1">Welcome Back</h2>
                             <p className="text-sm text-neutral-400">Unlock your zero-knowledge vault</p>
                         </div>
 
@@ -194,7 +194,7 @@ export default function Login() {
                                     <input
                                         type="email"
                                         required
-                                        className="w-full bg-neutral-950 border border-neutral-800 rounded-xl py-3 pl-10 pr-4 text-[#f5f5f5] placeholder:text-neutral-600 outline-none focus:border-[#f5f5f5] focus:ring-1 focus:ring-[#f5f5f5]/40 transition-all text-sm"
+                                        className="w-full bg-neutral-950 border border-neutral-800 rounded-xl py-3 pl-10 pr-4 text-[#ede8dd] placeholder:text-neutral-600 outline-none focus:border-[#ede8dd] focus:ring-1 focus:ring-[#ede8dd]/40 transition-all text-sm"
                                         placeholder="you@example.com"
                                         value={email}
                                         onChange={(e) => setEmail(e.target.value)}
@@ -209,7 +209,7 @@ export default function Login() {
                                     <input
                                         type="password"
                                         required
-                                        className="w-full bg-neutral-950 border border-neutral-800 rounded-xl py-3 pl-10 pr-4 text-[#f5f5f5] placeholder:text-neutral-600 outline-none focus:border-[#f5f5f5] focus:ring-1 focus:ring-[#f5f5f5]/40 transition-all text-sm"
+                                        className="w-full bg-neutral-950 border border-neutral-800 rounded-xl py-3 pl-10 pr-4 text-[#ede8dd] placeholder:text-neutral-600 outline-none focus:border-[#ede8dd] focus:ring-1 focus:ring-[#ede8dd]/40 transition-all text-sm"
                                         placeholder="••••••••"
                                         value={password}
                                         onChange={(e) => setPassword(e.target.value)}
@@ -221,7 +221,7 @@ export default function Login() {
                                 whileHover={{ y: -2 }}
                                 whileTap={{ scale: 0.98 }}
                                 disabled={loading}
-                                className="sv-btn-wipe w-full bg-[#f5f5f5] hover:bg-white text-[#0a0a0a] font-bold py-3.5 rounded-full transition-colors flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed mt-6"
+                                className="sv-btn-wipe w-full bg-[#ede8dd] hover:bg-[#e2dccf] text-[#141414] font-bold py-3.5 rounded-full transition-colors flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed mt-6"
                             >
                                 {loading ? 'Processing...' : 'Sign In'}
                                 {!loading && <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />}
@@ -239,7 +239,7 @@ export default function Login() {
                             whileTap={{ scale: 0.98 }}
                             onClick={handleGoogleSignIn}
                             disabled={loading}
-                            className="w-full bg-transparent hover:bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-[#f5f5f5] font-medium py-3 rounded-full transition-colors flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                            className="w-full bg-transparent hover:bg-neutral-900 border border-neutral-700 hover:border-neutral-500 text-[#ede8dd] font-medium py-3 rounded-full transition-colors flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                         >
                             <svg className="w-4 h-4" viewBox="0 0 24 24">
                                 <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -252,7 +252,7 @@ export default function Login() {
 
                         <div className="mt-6 text-center text-sm text-neutral-400">
                             Don't have an account?{' '}
-                            <Link to="/signup" className="text-[#f5f5f5] hover:underline font-semibold transition-colors">
+                            <Link to="/signup" className="text-[#ede8dd] hover:underline font-semibold transition-colors">
                                 Create one
                             </Link>
                         </div>
